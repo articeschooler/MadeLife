@@ -511,7 +511,7 @@ for(const k in EMP){const e=EMP[k];if(e.i)e.i=Math.round(Math.max(e.i*3,e.c*.25)
 for(const k in RK){const r=RK[k];if(r.c>=400000)r.i=Math.round(r.i*2);}
 for(const k in VEN){VEN[k].i=Math.round(VEN[k].i*2);}
 const STATK=['respect','fear','loyalty','street','business','charisma','violence','discretion','heat','health'];
-const LBL={respect:'Respect',fear:'Fear',loyalty:'Loyalty',street:'Street Smarts',business:'Business',charisma:'Charisma',violence:'Violence',discretion:'Discretion',heat:'Heat',health:'Health',favor:'Standing',pol:'Political Pull',inv:'Investigation',dirty:'Cash',clean:'Clean cash',cash:'Cash',spouse:'Spouse',kids:'Kids',mother:'Ma',mistress:'Her',crewLoy:'Crew loyalty',rivalHost:'Rival hostility',friend:'Old friend'};
+const LBL={gb:'Good behavior',respect:'Respect',fear:'Fear',loyalty:'Loyalty',street:'Street Smarts',business:'Business',charisma:'Charisma',violence:'Violence',discretion:'Discretion',heat:'Heat',health:'Health',favor:'Standing',pol:'Political Pull',inv:'Investigation',dirty:'Cash',clean:'Clean cash',cash:'Cash',spouse:'Spouse',kids:'Kids',mother:'Ma',mistress:'Her',crewLoy:'Crew loyalty',rivalHost:'Rival hostility',friend:'Old friend'};
 const BAD=new Set(['heat','inv','rivalHost']);
 
 /* ================= STATE ================= */
@@ -546,6 +546,7 @@ function A(o){const g=G;for(const k in o){let v=o[k];if(!v)continue;
  else if(k==='mistress'){if(!g.mistress)continue;g.mistress.rel=clamp(g.mistress.rel+v);}
  else if(k==='crewLoy'){if(!active(g).length)continue;active(g).forEach(c=>c.loy=clamp(c.loy+v));}
  else if(k==='rivalHost'){liveR(g).forEach(r=>r.host=clamp(r.host+v));}
+ else if(k==='gb'){const b=g.gb??60;g.gb=clamp(b+v);v=g.gb-b;}
  else if(k==='kills'){g.kills+=v;g.f.vio=(g.f.vio||0)+4*v;continue;}
  else continue;
  if(v)FX.push([k,v]);}}
@@ -644,7 +645,7 @@ function openEvent(ev){
  if(G&&ev.ch.length&&ev.ch.every(c=>(c.hide&&c.hide(G))||(c.req&&!c.req(G))))ev={...ev,ch:[...ev.ch,{t:'You can\'t manage it',s:'People notice',f:g=>{A({respect:-3,favor:fam(g)?-3:0});return'You do what little you can. It isn\'t enough, and everyone sees that it isn\'t.';}}]};
  CUR=ev;if(ev.id&&G)G.seen[ev.id]=T(G);
  const ch=ev.ch.map((c,i)=>{if(c.hide&&c.hide(G))return'';const dis=c.req&&!c.req(G);const p=c.p?c.p(G):null;
-  return`<button class="choice" data-a="ch" data-x="${i}" ${dis?'disabled':''}>${p!=null?`<span class="od">≈${Math.round(p*100)}%</span>`:''}<b>${typeof c.t==='function'?c.t(G):c.t}</b>${c.s||dis?`<span>${dis?(c.why||'Not possible right now'):c.s}</span>`:''}</button>`}).join('');
+  return`<button class="choice" data-a="ch" data-x="${i}" ${dis?'disabled':''}>${p!=null?`<span class="od">≈${Math.round(p*100)}%</span>`:''}<b>${typeof c.t==='function'?c.t(G):c.t}</b>${c.s||dis?`<span>${dis?(c.why||'Not possible right now'):(typeof c.s==='function'?c.s(G):c.s)}</span>`:''}</button>`}).join('');
  $('#mbox').innerHTML=`<div class="ekick">${ev.kick||(G?dateStr(G)+' · Age '+G.age:'')}</div><div class="etitle">${ev.title}</div><div class="etext">${text.split('\n\n').map(p=>`<p>${p}</p>`).join('')}</div>${ev.pre||''}<div class="choices"${ev.pre?' style="margin-top:0"':''}>${ch}</div>`;
  $('#modal').classList.remove('hidden');$('#mbox').scrollTop=0;}
 function choose(i){const c=CUR.ch[i];if(!c||(c.req&&!c.req(G)))return;FX=[];let win;if(c.p)win=Math.random()<c.p(G);
@@ -697,7 +698,7 @@ function wound(n){A({health:-n});}
 function loseCrew(g,why){const a=active(g);if(!a.length)return'';const c=pick(a);c.st='d';log(`${crewName(c)} was killed${why?' '+why:''}.`);return`${crewName(c)} didn't make it.`;}
 function takeDistrict(g,d,keepAll){const prev=d.own;d.from=(prev!=='none'&&prev!=='family')?prev:null;d.own='you';d.dmg=[];d.sec=0;if(keepAll){d.lost=[];}else{const kept=d.rk.filter(k=>k==='protection'||k==='gambling').slice(0,1);d.lost=d.rk.filter(k=>!kept.includes(k));d.rk=kept;}const r=rival(g,prev);if(r){r.host=clamp(r.host+20);r.str=Math.max(0,r.str-2);r.bank=(r.bank||300000)*.85;}log(`You took ${d.n}.`);}
 function sentence(g,yrs){yrs=Math.max(1,Math.round(yrs));if(yrs>=30||g.age+yrs>=80){end('life');return`The judge reads the number: ${yrs} years. You do the math in your head before he finishes the sentence.`;}
- g.prison=yrs*52;g.inv=0;g.s.heat=10;g.npc.detective.pad=false;log(`Sentenced to ${yrs} years in federal prison.`);return`${yrs} years. Your wife doesn't cry in court. She waits until the car.`;}
+ g.prison=yrs*52;g.inv=0;g.s.heat=10;g.npc.detective.pad=false;g.gb=60;g.served=0;g.appeal=null;g.appeals=0;g.gtEarned=0;g.f.nextAppeal=T(g)+8;log(`Sentenced to ${yrs} years in federal prison.`);return`${yrs} years. Your wife doesn't cry in court. She waits until the car.`;}
 function crimeSentence(g){return 3+rankNum(g)*2+Math.min(g.kills,6)+R(0,3)-g.lawyer;}
 
 const EV=[
@@ -1197,10 +1198,16 @@ const EV=[
  {t:'Keep the life out of it',f:g=>{A({kids:15,discretion:3,respect:-2});return`Family and friends only. Your kid hugs you at the end of the night and whispers, "Thank you."`;}}
  ]},
 /* ---------- PRISON ---------- */
+{id:'appealRuling',force:9,any:1,cd:0.01,cond:g=>g.prison>0&&g.appeal&&T(g)>=g.appeal.due,title:'The Court of Appeals',
+ text:g=>`Your lawyer drives four hours for a thirty-minute visit. He doesn't sit down right away. He has an envelope from the Court of Appeals, and he hasn't opened it, because he wants to see your face when he does.`,
+ ch:[{t:'Open it',p:g=>g.appeal.p,f:(g,w)=>{g.appeal=null;g.f.nextAppeal=T(g)+52;
+  if(w&&chance(.35)){const left=g.prison;g.prison=0;g.inv=30;A({respect:6,gb:0});log('Conviction overturned on appeal.');toast('Conviction overturned. You\'re free.');return`"Reversed." The government's key evidence came from a wiretap the judge should have thrown out. Conviction vacated. The prosecutors decline to retry.\n\n${Math.round(left/52*10)/10} years you'll never serve. You walk out the front gate on Thursday with your property in a paper bag.`;}
+  if(w){const cut=Math.round(g.prison*(R(30,55)/100));g.prison=Math.max(1,g.prison-cut);A({respect:2});log(`Sentence reduced on appeal by ${cut>=52?(Math.round(cut/52*10)/10)+' year'+(Math.round(cut/52*10)/10===1?'':'s'):cut+' weeks'}.`);return`"Affirmed in part, remanded for resentencing." The judge miscalculated your guidelines. At the new hearing, he takes ${cut>=52?Math.round(cut/52*10)/10+' years':cut+' weeks'} off your sentence.`;}
+  A({respect:-1,health:-2,hurt:0});return`"Affirmed." Three judges, one paragraph. Your lawyer folds the letter back into the envelope. "There's always the next one," he says.${(g.appeals||0)<3?' (You can file again in a year.)':' (That was your last appeal.)'}`;}}]},
 {id:'pYard',prison:1,cd:3,cond:()=>true,title:'The Yard',
  text:`A crew of younger inmates has decided you're old, rich, and soft. They want a cut of your commissary, and they want everyone to see them take it.`,
  ch:[
- {t:'Fight',p:g=>odds(g.s.violence,g.s.health,45),f:(g,w)=>{if(w){A({respect:8,fear:8});return`You put the biggest one in the infirmary with a lunch tray. Nobody asks for your commissary again.`;}wound(15);A({respect:-3});return`You spend three weeks in the infirmary. You'll be ready next time.`;}},
+ {t:'Fight',s:'Good behavior −10',p:g=>odds(g.s.violence,g.s.health,45),f:(g,w)=>{A({gb:-10});if(w){A({respect:8,fear:8});return`You put the biggest one in the infirmary with a lunch tray. Nobody asks for your commissary again.`;}wound(15);A({respect:-3});return`You spend three weeks in the infirmary. You'll be ready next time.`;}},
  {t:'Get the old-timers to step in',p:g=>odds(g.s.respect,50),f:(g,w)=>{if(w){A({respect:4});return`A lifer with connections to every family on the East Coast has a word. The kids apologize.`;}A({respect:-6});return`The old-timers don't know you well enough yet.`;}},
  {t:'Pay them',f:g=>{A({cash:-10000,respect:-6});return`It's only money. It's also a precedent.`;}}
  ]},
@@ -1212,7 +1219,7 @@ const EV=[
  ch:[{t:'Take the phone',f:g=>{A({cash:-24000,crewLoy:12,inv:6});return`You run your crew from a bunk. Loyalty holds. So does a federal wiretap, eventually.`;}},{t:'Don\'t risk it',f:g=>{A({discretion:3});return'Visiting hours will have to do.';}}]},
 {id:'pParole',prison:1,cd:3,cond:g=>g.prison>=104,title:'Parole Hearing',
  text:`A board of three tired people with clipboards. They want remorse, a plan, and some sign that you've changed.`,
- ch:[{t:'Show remorse',p:g=>odds(g.s.charisma,g.s.discretion,55),f:(g,w)=>{if(w){g.prison=Math.max(1,g.prison-104);return`You talk about your kids. Some of it's even true. They cut two years off.`;}return'Denied. "Come back in two years."';}},
+ ch:[{t:'Show remorse',s:g=>`Your record: ${Math.round(g.gb??60)}/100`,p:g=>clamp(odds(g.s.charisma,g.s.discretion,55)+((g.gb??60)-50)/150,.05,.95),f:(g,w)=>{if(w){g.prison=Math.max(1,g.prison-104);return`You talk about your kids. Some of it's even true. They cut two years off.`;}return'Denied. "Come back in two years."';}},
   {t:'Say nothing you don\'t have to',f:g=>{A({respect:4});return'Denied. But word gets back to the street that you didn\'t beg.';}}]},
 {id:'pVisit',prison:1,cd:2,cond:g=>g.spouse&&g.spouse.married,title:'Visiting Day',
  text:g=>`${g.spouse.first} drives four hours with the kids. Through the glass, she looks tired in a way you've never seen.`,
@@ -1255,11 +1262,11 @@ const ACT={
  family:{n:'Time With Family',d:'Health, loved ones — and you cool off.',ok:g=>g.age>=18,run:g=>{A({health:.8,spouse:2.5,kids:2,mother:1.5,heat:-1.5});return g.spouse?`A Sunday with ${g.spouse.first}${g.kids.length?' and the kids':''}. You leave the phone in the car. Nobody's tailing a man at a kid's birthday party.`:`Sunday dinner at Ma's. She makes the gravy you like and asks when you're getting married.`;}},
  laylow:{n:'Lay Low',d:'Cool the heat. Stop being seen.',ok:g=>true,run:g=>{A({heat:-(2.5+(g.ops.safehouse?2:0))});return`No meetings in the car. No new faces. A quiet week.`;}},
  sweep:{n:'Sweep for Wires',d:'$15K. Hunt for rats and bugs.',ok:g=>active(g).length>0,run:g=>{if(cash(g)<15000){G.ap++;toast('Needs $15K');return'NOOP';}A({cash:-15000});const rat=active(g).find(c=>c.rat);const p=.35+g.s.street/250+active(g).filter(c=>c.role==='fixer').length*.08;if(rat&&chance(p)){Q.unshift(EV.find(e=>e.id==='ratOut'));return`Your guy finds a transmitter in a car door — and the car belongs to ${crewName(rat)}.`;}A({inv:-1});return rat?`Your sweeper finds nothing. You feel better. You shouldn't.`:`Clean. Nobody's wired. For now.`;}},
- pHead:{n:'Keep Your Head Down',d:'Health; let the heat die.',prison:1,run:g=>{A({health:.6,heat:-.5,discretion:.1});return'You read, you work in the laundry, you count days.';}},
- pRun:{n:'Run Things Through Visits',d:'Keep the crew loyal and earning.',prison:1,run:g=>{A({crewLoy:1.2,dirty:700*Math.max(1,myD(g).length),inv:.3});return'Coded messages through your lawyer. The street still knows who it belongs to.';}},
+ pHead:{n:'Keep Your Head Down',d:'Health, and a clean record. Good behavior +4.',prison:1,run:g=>{A({health:.6,heat:-.5,discretion:.1,gb:4});return'You read, you work in the laundry, you count days.';}},
+ pRun:{n:'Run Things Through Visits',d:'Keep the crew loyal and earning. Guards notice.',prison:1,run:g=>{A({crewLoy:1.2,dirty:700*Math.max(1,myD(g).length),inv:.3,gb:-1});return'Coded messages through your lawyer. The street still knows who it belongs to.';}},
  pNet:{n:'Make Connections',d:'Respect inside, contacts outside.',prison:1,run:g=>{A({respect:.15,street:.15});return'Men from every family on the East Coast eat at your table.';}},
- pGym:{n:'Work Out',d:'Violence and health.',prison:1,run:g=>{A({violence:.25,health:.3});return'Push-ups in the cell, every morning, every night.';}},
- pLaw:{n:'Study Law',d:'Discretion and business.',prison:1,run:g=>{A({discretion:.5,business:.25});return'You read every RICO appeal in the prison library.';}}
+ pGym:{n:'Work Out',d:'Violence and health.',prison:1,run:g=>{A({violence:.25,health:.3,gb:1});return'Push-ups in the cell, every morning, every night.';}},
+ pLaw:{n:'Study Law',d:'Discretion, business — and better odds on appeal.',prison:1,run:g=>{g.f.lawStudy=Math.min(15,(g.f.lawStudy||0)+1);A({discretion:.5,business:.25,gb:1});return'You read every RICO appeal in the prison library.';}}
 };
 /* ================= BLACKJACK ================= */
 let BJ=null;
@@ -1312,9 +1319,12 @@ function favOpen(i){const g=G,fv=(g.favors||[])[+i];if(!fv)return;const f=FAV.fi
 Object.assign(ACT,{
  cards:{n:'Back-Room Card Game',d:'Blackjack at the club. Win big or go home light.',ok:g=>g.age>=18,run:g=>{bjOpen(g);return'NOOP';}},
  golf:{n:'Golf With the Powerful',d:g=>`${money(sc(g,5000))} for the round. Political pull, charisma.`,ok:g=>g.age>=25&&g.s.respect>=30,run:g=>{const c=sc(g,5000);if(cash(g)<c){G.ap++;toast('Needs '+money(c));return'NOOP';}A({cash:-c,pol:1.5,charisma:.4,business:.3,heat:-.5});return pick([`Eighteen holes with a judge, a developer and a state senator who cheats on every scorecard. You let him.`,`A foursome at the country club that wouldn't have let your father park cars. Now they laugh at your jokes.`,`You lose to the deputy mayor by one stroke, on purpose. He notices, and appreciates it.`]);}},
- pCards:{n:'Run the Card Game',d:'Pinochle on the tier. Money and respect.',prison:1,run:g=>{const w=chance(odds(g.s.charisma,g.s.street,35));if(w){A({dirty:sc(g,800),respect:.5});return`Cigarettes, stamps and IOUs. By the end of the week half the tier owes you something.`;}A({respect:-.3,health:-2,hurt:0});return`Somebody accuses you of dealing seconds. It ends with a lunch tray.`;}},
- pStore:{n:'Commissary Hustle',d:'Sell contraband. Risky.',prison:1,run:g=>{if(chance(.15)){g.prison+=R(4,12);A({respect:-.5});return`A shakedown finds the stash under your bunk. More time added to your sentence.`;}A({dirty:sc(g,1500),street:.3});return`Smuggled cigarettes, phone time and real coffee, sold at a 400% markup.`;}}
+ pCards:{n:'Run the Card Game',d:'Pinochle on the tier. Money and respect.',prison:1,run:g=>{const w=chance(odds(g.s.charisma,g.s.street,35));if(w){A({dirty:sc(g,800),respect:.5});return`Cigarettes, stamps and IOUs. By the end of the week half the tier owes you something.`;}A({respect:-.3,health:-2,hurt:0,gb:-6});return`Somebody accuses you of dealing seconds. It ends with a lunch tray.`;}},
+ pStore:{n:'Commissary Hustle',d:'Sell contraband. Risky.',prison:1,run:g=>{if(chance(.15)){g.prison+=R(4,12);A({respect:-.5,gb:-15});return`A shakedown finds the stash under your bunk. More time added to your sentence.`;}A({dirty:sc(g,1500),street:.3,gb:-1});return`Smuggled cigarettes, phone time and real coffee, sold at a 400% markup.`;}}
 });
+const appealFee=g=>[15000,40000,90000,200000][g.lawyer||0];
+function appealOdds(g){return .35;}
+Object.assign(ACT,{pAppeal:{n:'File an Appeal',d:g=>g.appeal?`Pending — ruling in about ${Math.max(1,g.appeal.due-T(g))} wk`:`${money(appealFee(g))} · ≈${Math.round(appealOdds(g)*100)}% · ${3-(g.appeals||0)} left`,prison:1,ok:g=>true,menu:true}});
 function doAct(k){const a=ACT[k];if(!a)return;if(G.ap<1){toast('No time left this week. End the week.');return;}
  if(a.menu)return actMenu(k);G.ap--;FX=[];CUR={title:a.n,ch:[]};const t=a.run(G);if(t==='NOOP'){render();return;}showResult(t);$('#modal').classList.remove('hidden');}
 const JOBS=[
@@ -1392,6 +1402,9 @@ function jobMenu(g,grp){const n=active(g).length;grp=grp||g.f.jobGrp||'street';i
 function actMenu(k){const g=G;
  if(k==='contract')return contractMenu(g);
  if(k==='bar'){menu('Hit the Bar',`Where are you drinking tonight? ${g.spouse?'You\'re married — what you find may not be love.':g.dating?`You\'re already seeing ${g.dating.first}.`:'You\'re single.'}`,[{t:'Work a shift behind the bar',s:`Pays ${money(shiftPay(g))} — goes up every shift · Charm & health up, heat down · Trouble ≈6%`,f:g=>barShift(g)},...BARS.map(b=>({t:b.n,s:`${b.d} · ${money(b.c)} · Love ≈${Math.round(b.love*100)}% · Rival trouble ≈${Math.round(b.fight*100)}% · otherwise charm & health up, heat down`,req:g=>cash(g)>=b.c,why:`Needs ${money(b.c)}`,f:g=>{const r=barNight(g,b);return r;}}))]);return;}
+ if(k==='pAppeal'){if(g.appeal){toast(`Your appeal is pending. Ruling in about ${Math.max(1,g.appeal.due-T(g))} week(s).`);return;}if((g.appeals||0)>=3){toast('You have used every appeal the courts will hear.');return;}if(T(g)<(g.f.nextAppeal||0)){toast(`Your lawyer needs ${g.f.nextAppeal-T(g)} more week(s) to build the brief.`);return;}if(g.prison<20){toast('Too little time left for an appeal to matter.');return;}
+  const fee=appealFee(g),p=appealOdds(g);
+  menu('File an Appeal',`Your lawyer goes through the trial record looking for a mistake: a bad warrant, a juror who lied, a judge who said the wrong thing to the jury. A ruling takes months.\n\nOne in three appeals wins some relief. You get three tries, a year apart. A better lawyer costs more to file but carries no extra weight with these judges.`,[{t:`File it · ${money(fee)}`,s:`≈${Math.round(p*100)}% chance of relief · ruling in 8–20 weeks · 1 action`,req:g=>cash(g)>=fee,why:`Needs ${money(fee)}`,f:g=>{if(!useAP())return null;A({cash:-fee});g.appeals=(g.appeals||0)+1;g.appeal={due:T(g)+R(8,20),p};log('Filed an appeal.');return`Your lawyer files a ninety-page brief with the Court of Appeals. Now you wait, like every other man on the tier who thinks his case was different.`;}}]);return;}
  if(k==='job')return jobMenu(g);
  if(k==='__job'){const n=active(g).length;const lo=JGRP.find(x=>x[0]===g.f.jobGrp)[2],hi=JGRP.find(x=>x[0]===g.f.jobGrp)[3];
   openEvent({title:'Pull a Job',pre:`<div class="seg sub" style="margin-top:12px">${JGRP.filter(x=>x[0]!=='legend'||n>=8).map(x=>`<button data-a="jobgrp" data-x="${x[0]}" class="${x[0]===g.f.jobGrp?'on':''}">${x[1]}</button>`).join('')}</div>`,text:`Odds shown are for going in alone${g.f.cased?' (cased: +10%)':''}. Pick a score, then pick who comes.${n<8?' A crew of 8 or more unlocks legendary scores.':''}`,ch:[...JOBS.map((j,ji)=>[j,ji]).filter(([j])=>j.tier>=lo&&j.tier<=hi).map(([j,ji])=>({t:`${j.tier>=8?'<span style="color:#e08a82">'+'★'.repeat(j.tier)+'</span>':'★'.repeat(j.tier)} ${j.n}`,s:`${money(j.pay[0])}–${money(j.pay[1])} · ${TYN[j.ty]}${j.mc?` · needs ${j.mc}+ crew or ${LBL[j.d[0]]}/${LBL[j.d[1]]} avg ${j.sr}`:''}`,p:g=>jobP(g,j,[],false),req:g=>!jobCool(g,ji)&&jobOk(g,j,n),why:jobCool(g,ji)?`Burned — wait ${jobCool(g,ji)} more week(s)`:`Needs ${j.mc} crew (you have ${n}) or ${LBL[j.d[0]]} & ${LBL[j.d[1]]} averaging ${j.sr} (you: ${Math.round(jobSk(g,j))})`,f:g=>{
@@ -1588,7 +1601,7 @@ function newYear(){const g=G;g.age++;
  if(g.f.marked&&chance(.3))g.f.marked--;
  if(g.age===18)log('Eighteen. Old enough to do real time.');}
 function finishWeek(){const g=G;if(g.ending)return showEnding();
- if(g.prison){g.prison--;g.prisonYears+=1/52;if(!g.prison){A({respect:5});log('Released from prison.');toast('Released from prison.');}}
+ if(g.prison){g.prison--;g.prisonYears+=1/52;g.served=(g.served||0)+1;g.gb=clamp((g.gb??60)+.3);if(g.prison>0&&g.served%52===0){const off=g.gb>=40?Math.round(8*g.gb/100):0;if(off){g.prison=Math.max(1,g.prison-off);g.gtEarned=(g.gtEarned||0)+off;log(`Earned ${off} weeks of good-time credit.`);toast(`Good behavior: ${off} weeks off your sentence.`,true);}else toast('Your record is too dirty for good-time credit this year.');}if(!g.prison){A({respect:5});log('Released from prison.');toast('Released from prison.');}}
  if(isTop(g))g.bossYears+=1/52;g.peak=Math.max(g.peak,rankNum(g));
  g.week++;if(g.week>=52){g.week=0;g.year++;newYear();
   if(g.age>=70&&chance((g.age-70)*.025+(100-g.s.health)/400)){end(g.prison?'diedInside':'oldage');return showEnding();}
@@ -1719,7 +1732,10 @@ function vLife(g){const L=ledger(g,false);ensureStory(g);favRefresh(g);const sub
    if(g.age>=50)moves.push(`<button class="btn gold" data-a="big" data-x="retire">Walk away</button>`);}
   const foundReq=!fam(g)&&!g.famName?`<div class="muted small" style="margin-top:6px">Needs age 18 (${g.age}), respect 35 (${Math.round(g.s.respect)}), $50K (${money(cash(g))}), 3 associates (${active(g).length}).</div>`:'';
   const adv=advice(g);
-  h+=`${g.prison?`<div class="card" style="border-color:#5a2723"><div class="ekick" style="color:#e08a82">Federal Correctional Institution</div><div class="serif" style="font-size:18px;margin:2px 0">${g.prison>=52?Math.floor(g.prison/52)+' yr ':''}${g.prison%52?g.prison%52+' wk ':''}left</div><div class="muted small">Your rackets earn half. Your crew drifts. Rivals circle your territory.</div></div>`:''}
+  h+=`${g.prison?`<div class="card" style="border-color:#5a2723"><div class="ekick" style="color:#e08a82">Federal Correctional Institution</div><div class="serif" style="font-size:18px;margin:2px 0">${g.prison>=52?Math.floor(g.prison/52)+' yr ':''}${g.prison%52?g.prison%52+' wk ':''}left</div><div class="muted small">Your rackets earn half. Your crew drifts. Rivals circle your territory.</div>
+  <div style="margin-top:10px">${st2('Good behavior',g.gb??60,(g.gb??60)>=60?'var(--gn)':(g.gb??60)>=40?'#d7b57a':'var(--rd)')}</div>
+  <div class="muted small" style="margin-top:6px">${(g.gb??60)>=40?`Next good-time credit in ${52-((g.served||0)%52)} wk: about ${Math.round(8*(g.gb??60)/100)} weeks off.`:'Below 40, you earn no good-time credit.'}${g.gtEarned?` Earned so far: ${g.gtEarned} wk.`:''}</div>
+  <div class="muted small" style="margin-top:4px">${g.appeal?`<b style="color:var(--gd)">Appeal pending</b> — ruling in about ${Math.max(1,g.appeal.due-T(g))} wk (≈${Math.round(g.appeal.p*100)}%).`:`Appeals used: ${g.appeals||0} of 3.`}</div></div>`:''}
   <div class="card adv"><div class="ekick">${fam(g)&&g.rank<4&&g.npc.sponsor?'The word from '+esc(g.npc.sponsor.first):'The word'}</div>${adv.map(i=>i.tab?`<button class="advi ${i.bad?'bad':''}" data-a="go" data-x="${i.tab}:${i.sub||''}"><span>${i.t}</span><i>›</i></button>`:`<div class="advi ${i.bad?'bad':''}"><span>${i.t}</span></div>`).join('')}</div>
   ${!g.prison&&(g.favors||[]).length?`<div class="sec">Favors asked of you</div><div class="card" style="padding:2px 12px">${g.favors.map((fv,i)=>{const f=FAV.find(x=>x.k===fv.k);return f?`<button class="advi" data-a="fav" data-x="${i}"><span><b style="font-weight:600">${f.n}</b><br><small class="muted">${esc(fv.who)} · ≈${Math.round(odds(g.s[f.s[0]],g.s[f.s[1]],f.df)*100)}%</small></span><i>›</i></button>`:'';}).join('')}</div>`:''}
   <div class="sec">Your moves · ${g.ap} of ${apMax(g)} left</div><div class="grid2">${acts}</div>
