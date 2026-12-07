@@ -589,7 +589,7 @@ const isTop=g=>fam(g)?g.rank===4:((!!g.famName&&allD(g).length>=4)||allD(g).leng
 const rankNum=g=>fam(g)?g.rank:(isTop(g)?4:(allD(g).length>=3||g.famName)?2:allD(g).length>=1?1:0);
 function apMax(g){if(g.prison)return 1;return 2+(rankNum(g)>=2?1:0)+(isTop(g)?1:0);}
 function maxCrew(g){return fam(g)?[2,4,8,12,18][g.rank]+(g.f.ceiling?2:0):(g.famName?6:3)+2*allD(g).length;}
-function crewStr(g){let S=0;for(const c of active(g))S+=c.sk*({enforcer:1.6,shooter:2.2,driver:.8}[c.role]||.6);let s=g.s.violence/6+g.s.fear/8+60*(1-Math.exp(-S/60))+S*.05;if(fam(g)&&g.favor>=60)s+=8;if(g.ops&&g.ops.cache)s+=8;if(g.ops&&g.ops.armor)s+=3;if(g.ops&&g.ops.army)s+=18;for(const k of (g.guns||[]))s+=GUNS[k].cs;s+=(g.f.armory||0)*3;return Math.round(s);}
+function crewStr(g){let S=0;for(const c of active(g))S+=c.sk*({enforcer:1.6,shooter:2.2,driver:.8}[c.role]||.6);let s=g.s.violence/6+g.s.fear/8+60*(1-Math.exp(-S/60))+S*.05;if(fam(g)&&g.favor>=60)s+=8;if(g.ops&&g.ops.cache)s+=8;if(g.ops&&g.ops.armor)s+=3;if(g.ops&&g.ops.army)s+=18;for(const k of (g.guns||[]))s+=GUNS[k].cs;s+=(g.f.armory||0)*3;for(const b of bizHas(g,'str'))s+=2*b.l;return Math.round(s);}
 function netWorth(g){let a=cash(g);for(const b of (g.biz||[]))a+=bizVal(b);for(const k in LS)a+=LS[k].t[g.life[k]||0][1]*.6;for(const d of allD(g))for(const r of d.rk)a+=RK[r].c*.8;for(const v of g.ventures)a+=VEN[v].c*.8;for(const k of (g.emp||[]))a+=EMP[k].c*.7;for(const k in (g.ops||{}))a+=OPS[k].c*.5;for(const k of (g.guns||[]))a+=GUNS[k].c*.5;return a;}
 function slots(d){return 2+d.w;}
 function invStage(v){return v<15?'Nothing on paper':v<35?'Rumors and surveillance photos':v<55?'Wiretaps and a confidential informant':v<80?'Grand jury empaneled':'Indictment being drafted';}
@@ -633,7 +633,7 @@ function breakAway(start,young){const g=G,C=CITIES[homeOf(g)];
 function joinFamily(g){g.path='family';g.rank=0;g.favor=38;g.rivals=g.rivals.filter(r=>r.id!=='fam');for(const d of g.dist)if(d.own==='fam')d.own='family';log(`${full(g.npc.sponsor)} takes you on as an associate of ${CITIES[homeOf(g)].fam}.`);}
 function mkCrew(){const g=G;const her=trad(g)&&fam(g)&&chance(.7)?'italian':pick(Object.keys(HER).filter(h=>chance(.7)||h===g.her));const p=person(her);
  const kid=!fam(g)&&!g.famName&&g.age<21;
- const sk=kid?R(1,4):clamp(R(2,6)+Math.floor(rankNum(g)/2),1,10);const gr=R(10,80);const role=pick(Object.keys(ROLES));
+ const sk=kid?R(1,4):clamp(R(2,6)+Math.floor(rankNum(g)/2)+(bizHas(g,'recruit').length?1:0),1,10);const gr=R(10,80);const role=pick(Object.keys(ROLES));
  const pay=kid?Math.round((sk*2500+gr*30)/500)*500:Math.round((sk*6000+gr*80)/1000)*1000;
  return{id:G.uid++,...p,her,nick:chance(.45)?pick(NICKS):'',role,sk,loy:R(40,70),gr,pay,sign:kid?sk*600:sk*2500,st:'a',out:0,rat:false,yrs:0};}
 
@@ -1057,6 +1057,25 @@ const EV=[
  {t:'Answer it in blood',f:g=>{const r=rival(g,g.y.gr);if(r){r.str=Math.max(0,r.str-R(4,8));r.host=100;}A({fear:5,violence:1,heat:8,kills:1});pRel(g,5);return`The man who took the photograph is found in the trunk of his own car. ${partner(g).first} never asks what happened. Nobody from ${r?r.n:'that family'} goes near her again.`;}},
  {t:'Tell her to leave town',f:g=>{pRel(g,-12);return`She goes, angry and scared. It's the safe thing. It doesn't feel like it.`;}}
  ]},
+{id:'bizShake',cd:1,cond:g=>bizList(g).length>=2&&liveR(g).length&&!g.prison,title:'A Cut of the Legit Side',
+ text:g=>{const b=pick(bizList(g)),r=pick(liveR(g));g.y.bsb=b.id;g.y.bsr=r.id;return`Two men from ${r.n} walk into your ${BIZ[b.k].n.toLowerCase()} and tell the manager it's a nice place, and it would be a shame if it burned down. They want ${money(sc(g,8000))} a month.`;},
+ ch:[
+ {t:g=>`Pay them · ${money(sc(g,24000))}`,s:'Three months up front, to keep the peace',f:g=>{A({cash:-sc(g,24000),respect:-3});return`You pay. Your manager is relieved. Your own men are not.`;}},
+ {t:'Send them back in pieces',s:'Violence and fear',p:g=>clamp(crewStr(g)/120,.2,.9),f:(g,w)=>{const r=rival(g,g.y.bsr);if(w){A({fear:4,respect:4,violence:1,heat:5});if(r)r.host=clamp(r.host+15);return`The next two men they send are found in the walk-in freezer. Nobody comes back asking.`;}const b=bizList(g).find(x=>x.id===g.y.bsb);if(b){b.e=Math.max(10,b.e-40);}if(r)r.host=clamp(r.host+25);A({heat:6});return`They come back with gasoline. The place survives, barely. Business there is down to a trickle.`;}},
+ {t:'Let the security firm handle it',hide:g=>!bizHas(g,'security').length,f:g=>{A({respect:3});return`Six licensed, uniformed, armed guards stand in front of the place for a week. Legal muscle. ${rival(g,g.y.bsr)?.n||'They'} get the message.`;}}]},
+{id:'bizStrike',cd:2,cond:g=>bizList(g).some(b=>['trucking','build','logistics','airport','studio','parking'].includes(b.k))&&!g.prison,title:'The Union Walks Out',
+ text:g=>{const b=bizList(g).find(b=>['trucking','build','logistics','airport','studio','parking'].includes(b.k));g.y.bst=b.id;return`The workers at your ${BIZ[b.k].n.toLowerCase()} are on strike. Pickets at the gate, a TV crew, and a union rep who wants a meeting.`;},
+ ch:[
+ {t:g=>`Give them the raise · ${money(sc(g,20000))}`,f:g=>{A({cash:-sc(g,20000),charisma:.5});const b=bizList(g).find(x=>x.id===g.y.bst);if(b)b.e=Math.min(100,b.e+15);return`They go back to work happy and harder-working than before.`;}},
+ {t:'Buy the union boss',s:'Cheaper, and dirtier',p:g=>odds(g.s.charisma,g.s.street,40),f:(g,w)=>{A({cash:-sc(g,6000)});if(w){A({pol:1});return`The union boss gets a new boat. The strike ends on a Tuesday.`;}A({inv:5,heat:4});const b=bizList(g).find(x=>x.id===g.y.bst);if(b)b.e=Math.max(10,b.e-25);return`He takes the money and tells a reporter about it.`;}},
+ {t:'Wait them out',f:g=>{const b=bizList(g).find(x=>x.id===g.y.bst);if(b)b.e=Math.max(10,b.e-35);return`Six weeks of nothing moving. They break eventually. So do your profits.`;}}]},
+{id:'bizBuzz',cd:1,cond:g=>bizList(g).some(b=>['bar','pizza','hotel','media','casino','studio','dispensary','tattoo'].includes(b.k)),title:'The Place to Be',
+ text:g=>{const b=bizList(g).find(b=>['bar','pizza','hotel','media','casino','studio','dispensary','tattoo'].includes(b.k));g.y.bbz=b.id;return`A movie star posts a photo from your ${BIZ[b.k].n.toLowerCase()}. By Monday there's a line around the block.`;},
+ ch:[{t:'Ride the wave',f:g=>{const b=bizList(g).find(x=>x.id===g.y.bbz);if(b){b.e=100;const w=Math.round(BIZ[b.k].i*BLV[b.l-1]*bizFr(b)*.15);g.clean+=w;FX.push(['clean',w]);}A({respect:1,charisma:.3});return`The best month that place has ever had.`;}}]},
+{id:'bizBuyout',cd:2,cond:g=>bizList(g).some(b=>b.l>=3)&&!g.prison,title:'An Offer from Corporate',
+ text:g=>{const b=pick(bizList(g).filter(b=>b.l>=3));g.y.bbo=b.id;return`A private equity firm wants your ${BIZ[b.k].n.toLowerCase()}. Their offer is ${money(bizVal(b)*2.5)}, clean, wired to an account of your choosing. That's two and a half times what it's worth.`;},
+ ch:[{t:'Sell',f:g=>{const b=bizList(g).find(x=>x.id===g.y.bbo);if(!b)return'The deal falls through.';const v=Math.round(bizVal(b)*2.5);g.clean+=v;g.earned+=v;FX.push(['clean',v]);g.biz=bizList(g).filter(x=>x!==b);A({business:2});log(`Sold the ${BIZ[b.k].n.toLowerCase()} to corporate for ${money(v)}.`);return`Signed in a glass tower by men in fleece vests. ${money(v)} lands clean.`;}},
+ {t:'Not for sale',f:g=>{A({respect:1});return`"It's a family business." They raise the offer once, then go away.`;}}]},
 /* ---------- RANDOM: EARLY / STREET ---------- */
 {id:'envelope',once:1,cond:g=>g.age<=24&&fam(g)&&!g.prison,title:'The Envelope',
  text:g=>`${S(g)} slides a slip of paper across the espresso bar. A name — Hal Brenner, owns the deli on the corner — and a number. Six thousand. "Three weeks behind. Go see him. Today."`,
@@ -1424,29 +1443,52 @@ const BIZ={
  logistics:{n:'Logistics empire',c:50000000,i:14000000,cap:40000000,d:'Warehouses, trucks and freight lines in six states.'},
  media:{n:'Entertainment company',c:120000000,i:32000000,cap:90000000,d:'Clubs, concerts, a record label and a streaming deal.'}
 };
+Object.assign(BIZ,{
+ vend:{n:'Vending machine route',c:8000,i:9000,cap:20000,slow:1,d:'Forty machines in bowling alleys and bus stations.',pd:'Runs itself: barely slips without a manager'},
+ tattoo:{n:'Tattoo parlor',c:30000,i:24000,cap:50000,perk:'recruit',d:'Ink, needles, and every tough kid in the neighborhood comes through the door.',pd:'New recruits come in with +1 skill'},
+ liquor:{n:'Liquor store',c:60000,i:42000,cap:90000,d:'Lottery tickets, cigarettes and a back room.'},
+ autobody:{n:'Auto body shop',c:120000,i:60000,cap:150000,perk:'job',d:'Paint jobs, new VINs, no questions.',pd:'Job payouts +10%'},
+ checks:{n:'Check-cashing chain',c:250000,i:90000,cap:900000,perk:'wash',d:'Storefronts that move cash all day long.',pd:'Laundering here loses only 5%'},
+ parking:{n:'Parking garages',c:800000,i:300000,cap:600000,slow:1,d:'Six garages downtown. Cash at the gate.',pd:'Runs itself: barely slips without a manager'},
+ security:{n:'Private security firm',c:1000000,i:350000,cap:500000,perk:'str',d:'Licensed guards, armed and legal.',pd:'Crew strength +2 per level'},
+ dispensary:{n:'Cannabis dispensaries',c:2500000,i:1100000,cap:2500000,d:'State-licensed, all cash, and banks won\'t touch it.'},
+ pr:{n:'PR & lobbying firm',c:6000000,i:1600000,cap:3000000,perk:'heat',d:'Spin doctors and a man in the statehouse.',pd:'Heat cools faster every week; political pull +5'},
+ tech:{n:'Tech startup',c:10000000,i:1500000,cap:8000000,perk:'ipo',d:'An app nobody understands, run by a kid in a hoodie.',pd:'At level 3+, a chance to IPO for a fortune'},
+ casino:{n:'Riverboat casino',c:25000000,i:7000000,cap:30000000,perk:'wash',d:'Slots, craps and a cage full of cash.',pd:'Laundering here loses only 5%'},
+ bank:{n:'Community bank',c:80000000,i:18000000,cap:150000000,perk:'wash',d:'You own the bank. You decide what gets reported.',pd:'Laundering here loses only 5%'},
+ studio:{n:'Film studio',c:200000000,i:55000000,cap:120000000,d:'Soundstages, a back lot, and movie stars who owe you.'},
+ airport:{n:'Airport concessions & cargo',c:400000000,i:110000000,cap:250000000,d:'Every shop, every bar and every cargo bay at the airport.'}
+});
+const bizHas=(g,p)=>(g&&g.biz||[]).filter(b=>BIZ[b.k].perk===p);
+const bizSyn=g=>1+Math.min(.5,.04*Math.max(0,bizList(g).length-1));
+const bizFr=b=>1+(b.fr||0)*.6;
+const frCost=b=>Math.round(BIZ[b.k].c*4*(1+(b.fr||0)*.5));
 const BLV=[1,1.8,3,4.5,6.5],BEX=[.8,1.5,2.5,4];
 const LAUN=[{n:'Off',f:0,r:0},{n:'Light',f:.4,r:.002},{n:'Heavy',f:1,r:.009}];
 const bizList=g=>g.biz||(g.biz=[]);
 const bizMgr=b=>Math.round(BIZ[b.k].i*BLV[b.l-1]*.22);
-function bizWeek(g,b,roll){const B=BIZ[b.k];const v=roll?(.85+Math.random()*.3):1;const gross=B.i*BLV[b.l-1]*(b.e/100)*(1+g.s.business/200)*v/52;const wage=b.m?bizMgr(b)/52:0;const pre=gross-wage;const tax=Math.max(0,pre)*.2;return{gross,wage,tax,net:pre-tax};}
-const bizCap=b=>BIZ[b.k].cap*BLV[b.l-1]*LAUN[b.ld].f/52;
+function bizWeek(g,b,roll){const B=BIZ[b.k];const v=roll?(.85+Math.random()*.3):1;const gross=B.i*BLV[b.l-1]*(b.e/100)*(1+g.s.business/200)*v/52*bizFr(b)*bizSyn(g);const wage=b.m?bizMgr(b)/52:0;const pre=gross-wage;const tax=Math.max(0,pre)*.2;return{gross,wage,tax,net:pre-tax};}
+const bizCap=b=>BIZ[b.k].cap*BLV[b.l-1]*LAUN[b.ld].f/52*bizFr(b);
 function auditChance(g,b){return LAUN[b.ld].r*(1+g.s.heat/100)*(g.ops.accountant?.6:1)*(g.npc.judge.owned?.85:1)*(b.l>=3?1.2:1);}
 function bizTick(g,notes){const t=T(g);let net=0,washed=0;
  for(const b of bizList(g)){const B=BIZ[b.k];
-  if(g.prison)b.e=Math.max(15,b.e-(b.m?.5:3));else if(b.m)b.e+=(78-b.e)*.15;else b.e=Math.max(15,b.e-2.5);
+  if(g.prison)b.e=Math.max(15,b.e-(b.m?.5:3));else if(b.m)b.e+=(78-b.e)*.15;else b.e=Math.max(15,b.e-(B.slow?.6:2.5));
   const w=bizWeek(g,b,true);net+=w.net;
-  if(b.ld){const amt=Math.min(g.dirty,bizCap(b));if(amt>0){g.dirty-=amt;g.clean+=amt*.9;washed+=amt;}
+  if(b.ld){const amt=Math.min(g.dirty,bizCap(b));if(amt>0){g.dirty-=amt;g.clean+=amt*(B.perk==='wash'?.95:.9);washed+=amt;}
    if(chance(auditChance(g,b))&&!g.f.audit)g.f.audit=b.id;}}
- g.clean+=net;if(net>0)g.earned+=net;if(net<0)spendClean(-net);
+ for(const b of bizHas(g,'heat'))if(!g.prison)g.s.heat=clamp(g.s.heat-.3*b.l);
+ for(const b of bizHas(g,'ipo'))if(b.l>=3&&!b.ipo&&chance(.004*b.l)){b.ipo=1;const w=Math.round(BIZ[b.k].c*R(6,15)*bizFr(b));g.clean+=w;g.earned+=w;notes&&notes.push(`<span class="pos">Your tech startup went public. Your shares are worth ${money(w)}.</span>`);log(`Tech startup IPO: ${money(w)}.`);toast(`IPO! +${money(w)} clean`,true);}
+g.clean+=net;if(net>0)g.earned+=net;if(net<0)spendClean(-net);
  g.lastBiz={net,washed};return{net,washed};}
-function bizBuy(k){const g=G,B=BIZ[k];if(cash(g)<B.c){toast('Needs '+money(B.c));return;}FX=[];const dirty=spendClean(B.c);bizList(g).push({id:g.uid++,k,l:1,e:70,m:false,ld:0});A({business:.5,respect:.3,inv:dirtyInv(dirty)});log(`Opened a ${B.n.toLowerCase()}.`);CUR={title:B.n,ch:[]};showResult(`${B.d}\n\nIt's yours, on paper and in real life. Check on it, or hire a manager, or it slowly goes to seed.${dirty?`\n\n${money(dirty)} of the price was dirty cash. That's a paper trail.`:''}`);$('#modal').classList.remove('hidden');}
+function bizBuy(k){const g=G,B=BIZ[k];if(cash(g)<B.c){toast('Needs '+money(B.c));return;}FX=[];const dirty=spendClean(B.c);bizList(g).push({id:g.uid++,k,l:1,e:70,m:false,ld:0});if(k==='pr')A({pol:5});A({business:.5,respect:.3,inv:dirtyInv(dirty)});log(`Opened a ${B.n.toLowerCase()}.`);CUR={title:B.n,ch:[]};showResult(`${B.d}\n\nIt's yours, on paper and in real life. Check on it, or hire a manager, or it slowly goes to seed.${dirty?`\n\n${money(dirty)} of the price was dirty cash. That's a paper trail.`:''}`);$('#modal').classList.remove('hidden');}
 function bizAct(x){const g=G;const[a,id]=x.split(':');const b=bizList(g).find(b=>b.id===+id);if(!b)return;const B=BIZ[b.k];
  if(a==='up'){if(b.l>=5)return;const c=Math.round(B.c*BEX[b.l-1]);if(cash(g)<c){toast('Needs '+money(c));return;}FX=[];const dirty=spendClean(c);b.l++;A({business:.4,inv:dirtyInv(dirty)});log(`Expanded the ${B.n.toLowerCase()} to level ${b.l}.`);toast(`${B.n} expanded to level ${b.l}.`,true);}
+ if(a==='fr'){if(b.l<5||(b.fr||0)>=10)return;const c=frCost(b);if(cash(g)<c){toast('Needs '+money(c));return;}FX=[];const dirty=spendClean(c);b.fr=(b.fr||0)+1;A({business:.6,respect:1,inv:dirtyInv(dirty)});log(`Opened ${B.n.toLowerCase()} location #${b.fr+1}.`);toast(`New location opened: ${b.fr+1} total.`,true);}
  if(a==='mgr'){b.m=!b.m;toast(b.m?`Hired a manager: ${money(bizMgr(b))}/yr.`:'Manager let go. It\'s on you now.',true);}
  if(a==='ld'){b.ld=(b.ld+1)%3;toast(`${B.n}: laundering ${LAUN[b.ld].n.toLowerCase()}.`,true);}
  if(a==='sell'){const v=bizVal(b);g.clean+=v;g.biz=bizList(g).filter(x=>x!==b);log(`Sold the ${B.n.toLowerCase()} for ${money(v)}.`);toast(`Sold for ${money(v)} clean.`,true);}
  render();}
-const bizVal=b=>{const B=BIZ[b.k];let v=B.c;for(let i=1;i<b.l;i++)v+=B.c*BEX[i-1];return Math.round(v*.7*(.5+b.e/200));};
+const bizVal=b=>{const B=BIZ[b.k];let v=B.c;for(let i=1;i<b.l;i++)v+=B.c*BEX[i-1];for(let i=0;i<(b.fr||0);i++)v+=B.c*4*(1+i*.5);return Math.round(v*.7*(.5+b.e/200));};
 function bizPunish(g,worse){const b=bizList(g).find(b=>b.id===g.y.ab);const fine=sc(g,worse?60000:30000);A({cash:-Math.min(cash(g),fine),inv:worse?12:6,heat:4});if(b&&(worse||chance(.4))){g.biz=bizList(g).filter(x=>x!==b);log(`The government seized your ${BIZ[b.k].n.toLowerCase()}.`);return`They find it. ${money(fine)} in fines and back taxes, and the government seizes the ${BIZ[b.k].n.toLowerCase()} outright. The federal case gets a new chapter.`;}if(b)b.ld=0;return`They find enough. ${money(fine)} in fines and back taxes, and your laundering there is finished. The federal case gets thicker.`;}
 Object.assign(ACT,{runbiz:{n:'Run Your Businesses',d:'Check every till and every shift. Keeps them earning.',ok:g=>bizList(g).length>0,run:g=>{for(const b of bizList(g))b.e=Math.min(100,b.e+(b.m?10:30));A({business:.3,heat:-.5});return pick(['You walk every location, count every drawer and fire one bartender. Everything runs tighter.','A long week of invoices, suppliers and staff schedules. Boring. Profitable.','You show up unannounced everywhere. Your people get the message: the boss pays attention.']);}}});
 /* ================= HEALTH ================= */
@@ -1559,7 +1601,7 @@ function roleCount(crew){const o={};for(const c of crew)o[c.role]=(o[c.role]||0)
 function jobHeat(j,crew,greedy){const rc=roleCount(crew);return j.h*(1+0.1*crew.length)*(greedy?1.3:1)*Math.max(.45,1-.12*(rc.fixer||0))*(1+.05*(rc.shooter||0));}
 function runJob(g,j,n,greedy){if(!useAP())return null;g.f['job'+JOBS.indexOf(j)]=T(g);const crew=jobCrew(g,n,j);const rc=roleCount(crew);const p=jobP(g,j,crew,greedy);const w=chance(p);g.f.cased=0;
  const heat=jobHeat(j,crew,greedy);
- if(w){let gross=Math.round(R(j.pay[0],j.pay[1])*(greedy?1.8:1)*(g.ops.chop?1.15:1));const eb=Math.min(.4,(rc.earner||0)*.08);gross=Math.round(gross*(1+eb));
+ if(w){let gross=Math.round(R(j.pay[0],j.pay[1])*(greedy?1.8:1)*(g.ops.chop?1.15:1)*(bizHas(g,'job').length?1.1:1));const eb=Math.min(.4,(rc.earner||0)*.08);gross=Math.round(gross*(1+eb));
   const cut=Math.min(.5,crew.length*.07);const mine=Math.round(gross*(1-cut));const cleanShare=Math.min(.6,(rc.books||0)*.15);const cl=Math.round(mine*cleanShare);
   const sg=1.5+j.tier*.6;const st={dirty:mine-cl,clean:cl,heat,respect:1+j.tier*.5};st[j.d[0]]=sg;st[j.d[1]]=(st[j.d[1]]||0)+sg*.8;const ex={violent:'fear',stealth:'discretion',con:'business',heist:'street'}[j.ty];st[ex]=(st[ex]||0)+1+j.tier*.3;if(j.ty==='violent')st.violence=(st.violence||0)+.5;A(st);crew.forEach(c=>{c.loy=clamp(c.loy+2);if(chance(.15+j.tier*.03)&&c.sk<10)c.sk++;});
   const bits=[];if(eb)bits.push(`your earners fence it for ${Math.round(eb*100)}% more`);if(cl)bits.push(`your bookkeepers wash ${money(cl)} clean`);if(rc.fixer)bits.push(`your fixers keep the cops looking the wrong way`);if(rc.shooter&&j.ty==='violent')bits.push(`nobody argues with your shooters`);
@@ -2069,14 +2111,14 @@ function vLaw(g){const L=ledger(g,false);const dis=g.ap<1||g.prison;
 let BIZALL=false;
 function vBiz(g){const L=bizList(g);const c=cash(g);let net=0,wash=0,risk=0;for(const b of L){net+=bizWeek(g,b,false).net;wash+=Math.min(bizCap(b),Infinity);risk+=auditChance(g,b);}
  let h=`<div class="card"><div class="grid2"><div><div class="muted small">Legal profit / week</div><div class="mono" style="font-size:18px;color:var(--gn)">${money(net)}</div></div><div><div class="muted small">Laundering / week</div><div class="mono" style="font-size:18px">${money(Math.min(wash,g.dirty||0))}${wash>g.dirty?'':''}</div></div></div>
- <div class="muted small" style="margin-top:8px">Profit lands as clean money, after 20% tax. Laundered cash loses 10%. Yearly audit risk: <b style="color:${risk*52>.3?'#e08a82':risk*52>.1?'#d7b57a':'var(--gn)'}">${Math.round((1-Math.pow(1-risk,52))*100)}%</b>${g.ops.accountant?' (offshore accountant helps)':''}.</div>
+ <div class="muted small" style="margin-top:8px">${L.length>1?`<b style="color:var(--gd)">Business empire: +${Math.round((bizSyn(g)-1)*100)}% profit</b> for owning ${L.length} businesses. `:'Every business you own adds 4% profit to all of them (up to +50%). '}Profit lands as clean money, after 20% tax. Laundered cash loses 10%. Yearly audit risk: <b style="color:${risk*52>.3?'#e08a82':risk*52>.1?'#d7b57a':'var(--gn)'}">${Math.round((1-Math.pow(1-risk,52))*100)}%</b>${g.ops.accountant?' (offshore accountant helps)':''}.</div>
  ${L.length&&!g.prison?`<button class="btn gold" style="width:100%;margin-top:10px" data-a="act" data-x="runbiz" ${g.ap<1?'disabled':''}>Run your businesses (1 action)</button>`:''}</div>`;
- h+=L.map(b=>{const B=BIZ[b.k],w=bizWeek(g,b,false),up=b.l<5?Math.round(B.c*BEX[b.l-1]):0;return`<div class="card bz"><div class="row"><b class="sp">${B.n}</b><span class="lv">${'★'.repeat(b.l)}${'☆'.repeat(5-b.l)}</span></div>
+ h+=L.map(b=>{const B=BIZ[b.k],w=bizWeek(g,b,false),up=b.l<5?Math.round(B.c*BEX[b.l-1]):0;return`<div class="card bz"><div class="row"><b class="sp">${B.n}</b><span class="lv">${'★'.repeat(b.l)}${'☆'.repeat(5-b.l)}${b.fr?` <span class="tag g">${b.fr+1} locations</span>`:''}</span></div>${B.pd?`<div class="small" style="color:var(--gd);margin-top:2px">${B.pd}${B.perk==='ipo'&&b.ipo?' · already public':''}</div>`:''}
   <div class="muted small" style="margin:3px 0 6px">${money(w.net)}/wk after tax${b.m?` · manager ${money(bizMgr(b))}/yr`:' · no manager'}${b.ld?` · washes ${money(bizCap(b))}/wk`:''}</div>${st2('Running',b.e,b.e>=60?'var(--gn)':b.e>=35?'#d7b57a':'var(--rd)')}
-  <div class="bzc"><button class="btn sm" data-a="bz" data-x="up:${b.id}" ${!up||c<up?'disabled':''}>${up?'Expand '+money(up):'Maxed'}</button><button class="btn sm" data-a="bz" data-x="mgr:${b.id}">${b.m?'Fire mgr':'Hire mgr'}</button><button class="btn sm ${b.ld===2?'red':b.ld?'gold':''}" data-a="bz" data-x="ld:${b.id}">Wash: ${LAUN[b.ld].n}</button><button class="btn sm" data-a="bz" data-x="sell:${b.id}">Sell ${money(bizVal(b))}</button></div></div>`;}).join('');
- const avail=Object.entries(BIZ).filter(([k])=>!L.some(b=>b.k===k));const rows=avail.map(([k,B])=>item('bzbuy',k,B.n,money(B.c),`${B.d} · ~${money(B.i/52*.8)}/wk at start · can wash ${money(B.cap/52)}/wk`,c<B.c||g.prison));
+  <div class="bzc">${up?`<button class="btn sm" data-a="bz" data-x="up:${b.id}" ${c<up?'disabled':''}>Expand ${money(up)}</button>`:(b.fr||0)<10?`<button class="btn sm gold" data-a="bz" data-x="fr:${b.id}" ${c<frCost(b)?'disabled':''}>New location ${money(frCost(b))}</button>`:`<button class="btn sm" disabled>11 locations</button>`}<button class="btn sm" data-a="bz" data-x="mgr:${b.id}">${b.m?'Fire mgr':'Hire mgr'}</button><button class="btn sm ${b.ld===2?'red':b.ld?'gold':''}" data-a="bz" data-x="ld:${b.id}">Wash: ${LAUN[b.ld].n}</button><button class="btn sm" data-a="bz" data-x="sell:${b.id}">Sell ${money(bizVal(b))}</button></div></div>`;}).join('');
+ const avail=Object.entries(BIZ).filter(([k])=>!L.some(b=>b.k===k)).sort((a,b)=>a[1].c-b[1].c);const rows=avail.map(([k,B])=>item('bzbuy',k,B.n,money(B.c),`${B.d}${B.pd?` <b style="color:var(--gd)">${B.pd}.</b>`:''} · ~${money(B.i/52*.8)}/wk at start · can wash ${money(B.cap/52)}/wk`,c<B.c||g.prison));
  h+=`<div class="sec">Buy a business</div><div style="display:grid;gap:6px">${BIZALL||rows.length<=5?rows.join(''):rows.slice(0,4).join('')+`<button class="btn sm" data-a="bzall">Show ${rows.length-4} more ▾</button>`}</div>
- <div class="muted small" style="margin:10px 2px">Without a manager, a business slips every week unless you run it yourself. Expanding multiplies profit and laundering room. Light laundering is a small risk; Heavy is a real one, and heat makes it worse. An audit can mean fines, a bigger federal case, or losing the business.</div>`;
+ <div class="muted small" style="margin:10px 2px">Without a manager, a business slips every week unless you run it yourself. Expanding multiplies profit and laundering room. At five stars, open new locations: each adds 60% more. Light laundering is a small risk; Heavy is a real one, and heat makes it worse. An audit can mean fines, a bigger federal case, or losing the business.</div>`;
  return h;}
 function vShop(g){const c=cash(g);const dw=(cost,own)=>!own&&g.clean<cost&&c>=cost?` · <span style="color:#e08a82">uses ${money(cost-g.clean)} dirty: case +${dirtyInv(cost-g.clean)}</span>`:'';
  const owned=l=>l.length?`<div class="muted small" style="margin:8px 2px 0">Owned: ${l.join(' · ')}</div>`:'';
