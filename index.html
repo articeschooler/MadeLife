@@ -638,10 +638,13 @@ function mkCrew(){const g=G;const her=trad(g)&&fam(g)&&chance(.7)?'italian':pick
  return{id:G.uid++,...p,her,nick:chance(.45)?pick(NICKS):'',role,sk,loy:R(40,70),gr,pay,sign:kid?sk*600:sk*2500,st:'a',out:0,rat:false,yrs:0};}
 
 /* ================= LEDGER (annual rates) ================= */
+function netBonus(g){let cities=0,tot=0,deep=0;for(const [ck,dist] of cityList(g)){const n=dist.filter(d=>d.own==='you').reduce((a,d)=>a+d.rk.length,0);tot+=n;if(n>=3)cities++;if(n>=10)deep+=.15;if(n>=20)deep+=.25;}
+ const b=cities>1?(cities-1)*.35+deep+(tot>=30?.25:0)+(tot>=60?.5:0):0;return{cities,tot,b:Math.min(b,3)};}
 function ledger(g,roll){
  const v=()=>roll?(0.85+Math.random()*0.3):1;const eb=empireBonus(g);
  let rk=0,heat=0,laund=0,sec=0;
  for(const [ck,dist] of cityList(g)){const mine=dist.filter(d=>d.own==='you');const ce=ebN(mine.length),cm=cityMult(g,ck),hf=cm>1?1.4:1;for(const d of mine){sec+=(d.sec||0)*8000;for(const k of d.rk){if((d.dmg||[]).includes(k))continue;const r=RK[k];let inc=r.i*(0.7+0.3*d.w)*(1+g.s.business/200)*ce*cm;if(trad(g)&&r.trad)inc*=1.25;if(!trad(g)&&(r.drug||r.mod))inc*=1.2;rk+=inc*v();heat+=r.h*hf;laund+=r.l||0;}}}
+ const nb=netBonus(g).b;rk*=1+nb;
  if(g.prison)rk*=0.5;
  let crew=0,fix=0,books=0;for(const c of active(g)){if(c.role==='earner')crew+=c.sk*7000*v();else crew+=c.sk*1200;if(c.role==='fixer')fix+=c.sk;if(c.role==='books')books+=c.sk;if(c.role==='shooter')heat+=1.5;}
  if(g.prison)crew*=0.6;
@@ -2005,7 +2008,7 @@ function vTurf(g){if(SEL==null||!g.dist[SEL])SEL=(myD(g)[0]||g.dist[0]).id;const
    <button class="choice" data-a="turf" data-x="int:${d.id}" ${dis?'disabled':''}><span class="od">≈${Math.round(pi*100)}%</span><b>Intimidate</b><span>Fear, violence & enforcers. Some heat.</span></button>
    <button class="choice" data-a="turf" data-x="war:${d.id}" ${dis?'disabled':''}><span class="od">≈${Math.round(pw*100)}%</span><b>Take it by force</b><span>Crew strength. Heavy heat. People die.</span></button></div>`;}
   h+=`${g.city!==homeOf(g)?`<div class="note" style="margin:0 0 8px">Away from home: rackets pay ×${CM[g.city]}, draw 40% more heat, and your crew fights at 75%.</div>`:''}<div class="map">${tiles}</div>
-  <div class="grid2" style="margin-top:8px"><div class="card mini"><span>Territory</span><b>${n}/${g.dist.length} · <i style="color:var(--gd)">+${eb}%</i></b></div><div class="card mini"><span>Violence rep</span><b style="color:${v>40?'#e08a82':v>15?'#d7b57a':'inherit'}">${v>60?'Bloodthirsty':v>35?'Feared':v>15?'Dangerous':'Quiet'} · +${Math.round((vioF(g)-1)*100)}% hits</b></div></div>
+  <div class="grid2" style="margin-top:8px"><div class="card mini"><span>Territory</span><b>${n}/${g.dist.length} · <i style="color:var(--gd)">+${eb}%</i></b></div>${(()=>{const nb=netBonus(g);return nb.b>0?`<div class="card mini"><span>National network</span><b><i style="color:var(--gd)">+${Math.round(nb.b*100)}%</i> · ${nb.cities} cities</b></div>`:''})()}<div class="card mini"><span>Violence rep</span><b style="color:${v>40?'#e08a82':v>15?'#d7b57a':'inherit'}">${v>60?'Bloodthirsty':v>35?'Feared':v>15?'Dangerous':'Quiet'} · +${Math.round((vioF(g)-1)*100)}% hits</b></div></div>
   <div class="card"><div class="serif" style="font-size:18px">${esc(d.n)}</div><div class="small" style="color:${oc}">${esc(on)} · ${['','Working-class','Middle-class','Wealthy'][d.w]}</div><div style="margin-top:8px">${det}</div></div>
   ${canExpand(g)&&cities.length<4?`<button class="btn gold sm" style="width:100%;margin-bottom:8px" data-a="expand">Expand to a new city · ${money(expandCost(g))}</button>`:''}
   ${g.ventures.length?`<div class="card ledger">${g.ventures.map(k=>`<div><span>${VEN[k].n}</span><span class="pos">${money(VEN[k].i/52)}/wk</span></div>`).join('')}</div>`:''}`;}
