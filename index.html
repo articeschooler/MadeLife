@@ -448,24 +448,27 @@ function expandMenu(){const g=G;if(!canExpand(g)){toast('You need 5+ districts a
 function genFam(g,used){const H={italian:['Family','Rival family'],irish:['Crew','Irish crew'],albanian:['Clan','Albanian clan'],russian:['Brotherhood','Russian organization'],latino:['Organization','Street organization'],black:['Syndicate','Modern syndicate']};
  for(let i=0;i<60;i++){const h=pick(Object.keys(H));const n=`the ${pick(HER[h].l)} ${H[h][0]}`;if(!used.has(n))return[n,H[h][1],h];}return[`the ${pick(HER.italian.l)} ${R(2,99)} Crew`,'Street crew','italian'];}
 function spawnIn(g,dist,rivals){const used=new Set(cityList(g).flatMap(c=>c[2].map(r=>r.n)));if(rivals.filter(r=>r.alive!==false).length>=5)return null;const opts=NEWFAMS.filter(f=>!used.has(f[0]));const f=opts.length?pick(opts):genFam(g,used);
- const cols=NCOL.filter(c=>!rivals.some(r=>r.alive!==false&&r.col===c));const r={id:'n'+(g.uid++),n:f[0],t:f[1],h:f[2],str:R(32,50),host:R(35,55),bank:R(150,450)*1000,col:cols[0]||pick(NCOL),boss:full(person(f[2])),alive:true,war:false};rivals.push(r);
+ const cols=NCOL.filter(c=>!rivals.some(r=>r.alive!==false&&r.col===c));const r={id:'n'+(g.uid++),n:f[0],t:f[1],h:f[2],str:R(32,50)+Math.min(150,rYrs(g)*4),host:R(35,55),bank:R(150,450)*1000,col:cols[0]||pick(NCOL),boss:full(person(f[2])),alive:true,war:false};rivals.push(r);
  const free=shuffle(dist.filter(d=>d.own==='none')).slice(0,R(1,3));for(const d of free){d.own=r.id;d.rk=['protection'];d.sec=1;}if(!free.length){r.str=R(45,65);r.host=R(80,95);r.bank+=R(300,800)*1000;if(chance(.5))r.war=true;}log(`${r.n} moved in.`);return r;}
 function cityTick(g,ck,dist,rivals,notes,M,ext){const live=rivals.filter(r=>r.alive!==false);const mine=dist.filter(d=>d.own==='you');const away=ck!==homeOf(g);const cn=ck!==g.city?` (${CITIES[ck].n})`:'';const sf=(away?.75:1)*(g.prison?.6:1);
- for(const r of live){const held=dist.filter(d=>d.own===r.id).length;r.peakD=Math.max(r.peakD||0,held);r.bank=Math.max(0,(r.bank||300000)+held*2500*(away?CM[ck]:1)+1000-(r.war?(r.bank||0)*.01:0));r.str=clamp(r.str+((r.war?.08:.03)+mine.length*.006+(r.str<30?.15+held*.04:0))*(1-r.str/130),0,100);
+ for(const r of live){const held=dist.filter(d=>d.own===r.id).length;r.peakD=Math.max(r.peakD||0,held);r.bank=Math.max(0,(r.bank||300000)+held*2500*(away?CM[ck]:1)+1000-(r.war?(r.bank||0)*.01:0));const cap=rCap(g),yrs=rYrs(g),s0=r.str;r.str=clamp(r.str+((r.war?.08:.03)+mine.length*.006+yrs*.006+held*.01+(r.str<30?.15+held*.04:0))*Math.max(0,1-r.str/(cap*1.3)),0,cap);
+  if(r.bank>1500000&&chance(.04)&&r.str<cap){const inv=Math.min(r.bank*.12,5e6*(1+yrs/5));r.bank-=inv;r.str=Math.min(cap,r.str+inv/400000);}
+  for(const d of dist)if(d.own===r.id&&(d.sec||0)<Math.min(7,1+Math.floor(yrs/3))&&chance(.012))d.sec=(d.sec||0)+1;
+  if(Math.floor(r.str/50)>Math.floor(s0/50)&&r.str>=100)notes.push(`<span class="neg">${r.n}${cn} keep getting stronger: strength ${Math.round(r.str)}.</span>`);
   if(r.war&&r.str<20&&chance(.03)){const al=live.find(x=>x.id!==r.id&&!x.war);if(al){r.str+=R(4,8);al.host=clamp(al.host+6);notes.push(`${al.n} quietly sent shooters to help ${r.n} hold on${cn}.`);}}
   r.host=clamp(r.host+((Math.random()*8-3)+(g.emp.includes('commission')?0:mine.length*.9+(away?3:0))+vioLvl(g)*.4)*M);
   if(away&&!r.war&&mine.length&&r.host>=75&&chance((r.host-70)/100*(1+mine.length*.15)/14*vioF(g))){r.war=true;notes.push(`<span class="neg">${r.n} declared war on you in ${CITIES[ck].n}.</span>`);log(`${r.n} declared war on you in ${CITIES[ck].n}.`);}
   const rd=dist.filter(d=>d.own==='none');if(rd.length&&chance(.12*M)){const d=pick(rd);d.own=r.id;d.rk=['protection'];notes.push(`${r.n} moved into ${d.n}${cn}.`);}
   if(r.war){if(!g.prison)g.s.heat=clamp(g.s.heat+(away?.15:.1));const own=dist.filter(d=>d.own==='you');
-   if(own.length&&chance(Math.min(.9,(.14+r.str/450+own.length*.006)*(away?1.3:1)*Math.min(2,vioF(g))))){const d=pick(own),def=crewStr(g)*.45*sf+SEC[d.sec||0].b,roll=r.str*(.4+Math.random()*.9);
+   if(own.length&&chance(Math.min(.9,(.14+r.str/450+own.length*.006)*(away?1.3:1)*Math.min(2,vioF(g))))){const d=pick(own),def=crewStr(g)*.45*sf+SEC[d.sec||0].b+fortB(g),roll=r.str*(.4+Math.random()*.9);
     if(roll>def){const lv=d.rk.filter(k=>!(d.dmg||[]).includes(k));
      if(lv.length){const k=pick(lv);(d.dmg=d.dmg||[]).push(k);notes.push(`<span class="neg">${r.n} torched your ${RK[k].n} in ${d.n}${cn}.</span> Repairs: ${money(RK[k].c*.45)}.`);}
-     if(!lv.length||roll>def*1.8){d.own=r.id;d.rk=[];d.dmg=[];d.sec=0;notes.push(`<span class="neg">${r.n} took ${d.n}${cn} from you.</span>`);log(`${r.n} took ${d.n}${cn}.`);}
+     if(!lv.length||roll>def*(g.f.fort_ironwall?2.6:1.8)){d.own=r.id;d.rk=[];d.dmg=[];d.sec=0;notes.push(`<span class="neg">${r.n} took ${d.n}${cn} from you.</span>`);log(`${r.n} took ${d.n}${cn}.`);}
      if(chance(away?.16:.12)){const l=loseCrew(g,`in the war with ${r.n}`);if(l)notes.push(`<span class="neg">${l}</span>`);}
      if(chance((g.ops.armor?.015:.035)*(away?1.5:1))){g.s.health=clamp(g.s.health-(g.ops.doctor?6:10));g.y.hurt=1;notes.push(`<span class="neg">A car pulls up next to yours at a light${cn}. You live. Barely.</span>`);}}
-    else{r.str=Math.max(0,r.str-.5);notes.push(`Your people drove off a ${r.n} hit crew in ${d.n}${cn}.`);}}}}
+    else{r.str=Math.max(0,r.str-(g.f.fort_react?2:.5));notes.push(`Your people drove off a ${r.n} hit crew in ${d.n}${cn}.`);}}}}
  for(const d of dist.filter(d=>d.own==='you'&&d.from)){const r=rivals.find(x=>x.id===d.from&&x.alive!==false);if(!r){d.from=null;continue;}if(r.war)continue;
-  if(chance((.018+r.host/3500)*(away?1.4:1)*vioF(g))){const def=crewStr(g)*.45*sf+SEC[d.sec||0].b,roll=r.str*(.45+Math.random()*.9);r.host=clamp(r.host+2);
+  if(chance((.018+r.host/3500)*(away?1.4:1)*vioF(g))){const def=crewStr(g)*.45*sf+SEC[d.sec||0].b+fortB(g),roll=r.str*(.45+Math.random()*.9);r.host=clamp(r.host+2);
    if(roll>def){const lv=d.rk.filter(k=>!(d.dmg||[]).includes(k));
     if(lv.length&&roll<def*1.7){const k=pick(lv);(d.dmg=d.dmg||[]).push(k);notes.push(`<span class="neg">${r.n} came back for ${d.n}${cn} and wrecked your ${RK[k].n}.</span> Repairs: ${money(RK[k].c*.45)}.`);}
     else{d.own=r.id;d.rk=d.rk.slice(0,2);d.dmg=[];d.sec=0;d.from=null;r.str=Math.min(100,r.str+2);notes.push(`<span class="neg">${r.n} took ${d.n}${cn} back from you.</span>`);log(`${r.n} retook ${d.n}.`);}
@@ -576,8 +579,12 @@ function A(o){const g=G;for(const k in o){let v=o[k];if(!v)continue;
 function fxHTML(){if(!FX.length)return'';return'<div class="fx">'+FX.map(([k,v])=>{const good=BAD.has(k)?v<0:v>0;const val=['dirty','clean','cash'].includes(k)?(v>0?'+':'')+money(v):(v>0?'+':'')+(Math.abs(v)<9.95&&Math.abs(v-Math.round(v))>.05?v.toFixed(1):Math.round(v));return`<span class="${good?'up':'dn'}">${LBL[k]||k} ${val}</span>`}).join('')+'</div>';}
 const liveR=g=>g.rivals.filter(r=>r.alive!==false);
 const empireBonus=g=>{const n=myD(g).length;return (1+0.08*Math.max(0,n-1)+(n>=8?0.2:0)+(n>=12?0.3:0))*(typeof cityMult==='function'?cityMult(g,g.city):1);};
-const SEC=[{n:'No security',b:0,c:0},{n:'Lookouts',b:12,c:15000},{n:'Armed guards',b:28,c:50000},{n:'Fortified',b:50,c:150000}];
-function districtDef(g,d){return crewStr(g)*0.45*awayF(g)+SEC[d.sec||0].b;}
+const SEC=[{n:'No security',b:0,c:0,u:0},{n:'Lookouts',b:12,c:15000,u:8000},{n:'Armed guards',b:28,c:50000,u:16000},{n:'Fortified',b:50,c:150000,u:24000},{n:'Bunkered',b:85,c:750000,u:80000},{n:'Armed outpost',b:130,c:4000000,u:300000},{n:'Compound',b:190,c:20000000,u:1200000},{n:'Citadel',b:270,c:100000000,u:5000000}];
+const FORT={cameras:{n:'Citywide camera network',c:2000000,u:200000,b:20,d:'Every corner you own is watched. +20 defense in every district.'},react:{n:'Rapid-response teams',c:12000000,u:1500000,b:40,d:'Armored vans on standby. +40 defense everywhere; repelled attacks cost them more.'},ironwall:{n:'The Iron Wall',c:120000000,u:12000000,b:90,d:'Ex-special forces, drones, safe rooms. +90 defense everywhere, and they need to crush you twice as hard to take a district.'}};
+const fortB=g=>{let b=0;for(const k in FORT)if(g.f['fort_'+k])b+=FORT[k].b;return b;};
+const rYrs=g=>{if(g.f.y0==null)g.f.y0=g.age;return Math.max(0,g.age-g.f.y0);};
+const rCap=g=>100+Math.min(220,rYrs(g)*7);
+function districtDef(g,d){return crewStr(g)*0.45*awayF(g)+SEC[d.sec||0].b+fortB(g);}
 function canFound(g){return !fam(g)&&!g.famName&&g.age>=18&&g.s.respect>=35&&cash(g)>=50000&&active(g).length>=3;}
 function rankTitle(g){
  if(!fam(g)){const n=allD(g).length;
@@ -643,7 +650,7 @@ function netBonus(g){let cities=0,tot=0,deep=0;for(const [ck,dist] of cityList(g
 function ledger(g,roll){
  const v=()=>roll?(0.85+Math.random()*0.3):1;const eb=empireBonus(g);
  let rk=0,heat=0,laund=0,sec=0;
- for(const [ck,dist] of cityList(g)){const mine=dist.filter(d=>d.own==='you');const ce=ebN(mine.length),cm=cityMult(g,ck),hf=cm>1?1.4:1;for(const d of mine){sec+=(d.sec||0)*8000;for(const k of d.rk){if((d.dmg||[]).includes(k))continue;const r=RK[k];let inc=r.i*(0.7+0.3*d.w)*(1+g.s.business/200)*ce*cm;if(trad(g)&&r.trad)inc*=1.25;if(!trad(g)&&(r.drug||r.mod))inc*=1.2;rk+=inc*v();heat+=r.h*hf;laund+=r.l||0;}}}
+ for(const [ck,dist] of cityList(g)){const mine=dist.filter(d=>d.own==='you');const ce=ebN(mine.length),cm=cityMult(g,ck),hf=cm>1?1.4:1;for(const d of mine){sec+=SEC[d.sec||0].u;for(const k of d.rk){if((d.dmg||[]).includes(k))continue;const r=RK[k];let inc=r.i*(0.7+0.3*d.w)*(1+g.s.business/200)*ce*cm;if(trad(g)&&r.trad)inc*=1.25;if(!trad(g)&&(r.drug||r.mod))inc*=1.2;rk+=inc*v();heat+=r.h*hf;laund+=r.l||0;}}}
  const nb=netBonus(g).b;rk*=1+nb;
  if(g.prison)rk*=0.5;
  let crew=0,fix=0,books=0;for(const c of active(g)){if(c.role==='earner')crew+=c.sk*7000*v();else crew+=c.sk*1200;if(c.role==='fixer')fix+=c.sk;if(c.role==='books')books+=c.sk;if(c.role==='shooter')heat+=1.5;}
@@ -654,7 +661,7 @@ function ledger(g,roll){
  let cut=0;if(fam(g)&&g.rank===4)cut=famD*90000*v();else if(fam(g)&&g.rank===3)cut=famD*25000;
  let ven=0;for(const k of g.ventures){ven+=VEN[k].i*v();heat+=VEN[k].h;}
  let emp=0,empUp=0;for(const k of (g.emp||[])){const e=EMP[k];emp+=(e.i||0)*v();empUp+=e.u||0;laund+=e.l||0;heat+=e.h||0;}
- for(const k in (g.ops||{})){const o=OPS[k];laund+=o.l||0;empUp+=o.u||0;}
+ for(const k in (g.ops||{})){const o=OPS[k];laund+=o.l||0;empUp+=o.u||0;}for(const k in FORT)if(g.f['fort_'+k])empUp+=FORT[k].u;
  const gross=rk+crew;let trib=0;
  if(fam(g)&&g.rank<4)trib=gross*[0.35,0.25,0.2,0.1][g.rank]*({honest:1,light:0.7,heavy:0.4}[g.tribute]);
  const pay=active(g).reduce((a,c)=>a+c.pay,0);
@@ -1647,7 +1654,7 @@ function actMenu(k){const g=G;
   menu(kid?'Find Associates':'Recruit',kid?'Kids from the neighborhood who want what you want. Cheap, raw, and hungry.':'Three men are asking around about working for you. Greed shows how fast loyalty erodes.',cs.map(c=>({t:`${crewName(c)} — ${ROLES[c.role].n}`,s:`Skill ${c.sk} · Loyalty ${c.loy} · Greed ${c.gr} · ${money(c.pay)}/yr · ${money(c.sign)} to sign`,req:g=>cash(g)>=c.sign,why:`Needs ${money(c.sign)} to sign`,f:g=>{if(!useAP())return null;A({cash:-c.sign});g.crew.push(c);log(`Brought ${crewName(c)} into the crew.`);return`${c.first} shakes your hand and calls you by your first name only once.`;}})));return;}}
 
 /* ---- turf ---- */
-function defStr(g,d){const n=myD(g).length;if(d.own==='none')return Math.round(12+d.w*5+n*2.5);const r=rival(g,d.own);if(!r)return 40;return Math.round(r.str*0.8+d.rk.length*5+(d.sec||0)*8+n*5+(n>=8?15:0)+(r.war?6:0));}
+function defStr(g,d){const n=myD(g).length;if(d.own==='none')return Math.round(12+d.w*5+n*2.5);const r=rival(g,d.own);if(!r)return 40;return Math.round(r.str*0.8+d.rk.length*5+SEC[Math.min(SEC.length-1,d.sec||0)].b*.4+n*5+(n>=8?15:0)+(r.war?6:0));}
 function negCost(g,d){const n=myD(g).length;return Math.round((d.own==='none'?15000*d.w:40000*d.w+defStr(g,d)*2000)*(1+n*.18)/1000)*1000;}
 function pNeg(g,d){const n=myD(g).length;const r=rival(g,d.own);if(r&&r.war)return .03;return odds(g.s.charisma,g.s.respect,d.own==='none'?22+n*2:40+defStr(g,d)/3);}
 function pInt(g,d){const n=myD(g).length;return clamp(odds(g.s.fear,g.s.violence,d.own==='none'?24+n*2:36+defStr(g,d)/2.2)+active(g).filter(c=>c.role==='enforcer').length*.04,.04,.9);}
@@ -1668,7 +1675,8 @@ function turf(mode,id){const g=G,d=g.dist[id];if(!d)return;if(g.prison){toast('Y
 function addRacket(id,k){const g=G,d=g.dist[id],r=RK[k];if(cash(g)<r.c){toast('Needs '+money(r.c));return;}if(d.rk.length>=slots(d)){toast('No room in this district.');return;}
  spend(r.c);d.rk.push(k);log(`Opened ${r.n} in ${d.n}.`);if(r.drug&&fam(g)&&trad(g)&&!g.f.drugsOk)toast('The family forbids narcotics. Be careful.');render();}
 function repair(id,k){const g=G,d=g.dist[id];const c=Math.round(RK[k].c*.45);if(cash(g)<c){toast('Needs '+money(c));return;}spend(c);d.dmg=(d.dmg||[]).filter(x=>x!==k);toast(`${RK[k].n} rebuilt in ${d.n}.`);render();}
-function secUp(id){const g=G,d=g.dist[id];const n=(d.sec||0)+1;if(n>3)return;const c=SEC[n].c;if(cash(g)<c){toast('Needs '+money(c));return;}spend(c);d.sec=n;toast(`${d.n}: ${SEC[n].n}.`);render();}
+function buyFort(k){const g=G,f=FORT[k];if(!f||g.f['fort_'+k])return;if(cash(g)<f.c){toast('Needs '+money(f.c));return;}FX=[];const dirty=spendClean(f.c);g.f['fort_'+k]=1;A({fear:3,inv:dirtyInv(dirty)});log(`Built ${f.n.toLowerCase()}.`);toast(`${f.n}: +${f.b} defense everywhere.`,true);render();}
+function secUp(id){const g=G,d=g.dist[id];const n=(d.sec||0)+1;if(n>=SEC.length)return;const c=SEC[n].c;if(cash(g)<c){toast('Needs '+money(c));return;}spend(c);d.sec=n;toast(`${d.n}: ${SEC[n].n}.`);render();}
 function rackOk(g,k){const r=RK[k];if(r.rank&&fam(g)&&g.rank<r.rank)return`Requires ${['Associate','Soldier','Capo','Underboss','Boss'][r.rank]}`;if(r.rank&&!fam(g)&&g.pol<(r.pol||30)&&rankNum(g)<r.rank)return`Requires Political Pull ${r.pol||30}`;if(r.pol&&g.pol<r.pol&&!(fam(g)&&g.rank>=3))return`Requires Political Pull ${r.pol}`;return null;}
 function eliminate(g,r,share){share=share||1;r.alive=false;r.war=false;r.str=0;for(const d of g.dist)if(d.own===r.id){d.own='none';d.rk=[];d.dmg=[];d.sec=0;}
  let restored=0;for(const d of g.dist)if(d.own==='you'&&d.from===r.id){for(const k of (d.lost||[]))if(!d.rk.includes(k)&&d.rk.length<slots(d)){d.rk.push(k);restored++;}d.lost=[];d.from=null;}
@@ -2041,12 +2049,12 @@ function vTurf(g){if(SEL==null||!g.dist[SEL])SEL=(myD(g)[0]||g.dist[0]).id;const
  let h=cities.length>1?`<div class="seg" style="margin-bottom:6px">${cities.map(k=>`<button data-a="city" data-x="${k}" class="${k===g.city?'on':''}">${CITIES[k].n.split(' ')[0]}${k===homeOf(g)?' ★':' ×'+CM[k]}</button>`).join('')}</div>`:'';
  h+=subseg('turf',[['map','Districts'],['fam',`Families (${R0.length})`]]);
  if(SUB.turf==='map'){
-  const tiles=g.dist.map(x=>{const[o,c]=ownerInfo(g,x);const rr=rival(g,x.own);return`<button class="tile ${x.id===SEL?'sel':''}" style="--c:${c}" data-a="seld" data-x="${x.id}"><span class="nm">${esc(x.n)}</span><span class="ow" style="color:${c}">${esc(o)}${rr&&rr.war?' · war':''}</span><span class="dots">${x.rk.map(k=>`<i style="background:${(x.dmg||[]).includes(k)?'#b8463e':c}"></i>`).join('')}</span><span class="w">${'$'.repeat(x.w)}${x.sec?' '+'▲'.repeat(x.sec):''}</span></button>`}).join('');
+  const tiles=g.dist.map(x=>{const[o,c]=ownerInfo(g,x);const rr=rival(g,x.own);return`<button class="tile ${x.id===SEL?'sel':''}" style="--c:${c}" data-a="seld" data-x="${x.id}"><span class="nm">${esc(x.n)}</span><span class="ow" style="color:${c}">${esc(o)}${rr&&rr.war?' · war':''}</span><span class="dots">${x.rk.map(k=>`<i style="background:${(x.dmg||[]).includes(k)?'#b8463e':c}"></i>`).join('')}</span><span class="w">${'$'.repeat(x.w)}${x.sec?' '+(x.sec>3?'▲'+x.sec:'▲'.repeat(x.sec)):''}</span></button>`}).join('');
   const eb=Math.round((empireBonus(g)-1)*100),v=vioLvl(g);
   let det='';
   if(d.own==='you'){const avail=Object.keys(RK).filter(k=>!d.rk.includes(k)).sort((a,b)=>RK[a].c-RK[b].c);const ebm=empireBonus(g);const fr=d.from&&rival(g,d.from);const room=d.rk.length<slots(d);
    det=`${fr&&fr.alive!==false?`<div class="note" style="margin:0 0 8px">${esc(fr.n.replace(/^the /,'The '))} want this back and will keep coming for it.</div>`:''}<div class="muted small">Rackets ${d.rk.length}/${slots(d)} · Defense ${Math.round(districtDef(g,d))} (${SEC[d.sec||0].n})</div>${d.rk.map(k=>{const dmg=(d.dmg||[]).includes(k);return`<div class="ledger"><div><span>${RK[k].n}${dmg?' <span class="tag r">burned</span>':''}</span>${dmg?`<button class="btn sm red" data-a="repair" data-x="${d.id}:${k}">Repair · ${money(RK[k].c*.45)}</button>`:`<span><span class="pos mono">${money(RK[k].i*(0.7+0.3*d.w)*(1+g.s.business/200)*ebm/52)}/wk</span> <button class="btn sm" style="padding:1px 7px;margin-left:4px" data-a="closerk" data-x="${d.id}:${k}" title="Close and sell for 40%">×</button></span>`}</div></div>`}).join('')||'<div class="muted small">Nothing running yet.</div>'}
-   <div class="grid2" style="margin-top:10px">${(d.sec||0)<3?`<button class="btn sm" data-a="sec" data-x="${d.id}" ${cash(g)<SEC[(d.sec||0)+1].c?'disabled':''}>${SEC[(d.sec||0)+1].n} · ${money(SEC[(d.sec||0)+1].c)}</button>`:'<span class="muted small" style="align-self:center">Fully fortified</span>'}<button class="btn sm gold" data-a="rkopen" ${room?'':'disabled'}>${room?(RKOPEN?'Hide rackets ▴':'Open a racket ▾'):'No room (× to sell one)'}</button></div>
+   <div class="grid2" style="margin-top:10px">${(d.sec||0)<SEC.length-1?`<button class="btn sm" data-a="sec" data-x="${d.id}" ${cash(g)<SEC[(d.sec||0)+1].c?'disabled':''}>${SEC[(d.sec||0)+1].n} · ${money(SEC[(d.sec||0)+1].c)}</button>`:'<span class="muted small" style="align-self:center">Fully fortified</span>'}<button class="btn sm gold" data-a="rkopen" ${room?'':'disabled'}>${room?(RKOPEN?'Hide rackets ▴':'Open a racket ▾'):'No room (× to sell one)'}</button></div>
    ${room&&RKOPEN?`<div style="display:grid;gap:6px;margin-top:8px">${avail.map(k=>{const r=RK[k],why=rackOk(g,k);return item('rack',d.id+':'+k,r.n,money(r.c),`~${money(r.i*(0.7+0.3*d.w)*ebm/52)}/wk · heat ${r.h>0?'+':''}${r.h}${r.l?' · cleans '+money(r.l)+'/yr':''}${why?' · '+why:''}${r.drug&&fam(g)&&trad(g)&&!g.f.drugsOk?' · forbidden by the family':''}`,why||cash(g)<r.c||g.prison);}).join('')}</div>`:''}`;}
   else if(d.own==='family'&&fam(g)){det=`<div class="muted small">Family territory, run by another crew. You don't move on your own people unless you're ready to stop being one of them.</div>`;}
   else if(!turfCrewOk(g)){det=`<div class="muted small">Somebody has to collect, stand on the corner and answer the door. You need at least 2 associates on your crew before you can take and hold a district.</div><button class="btn gold sm" style="width:100%;margin-top:8px" data-a="go" data-x="crew:">Go recruit</button>`;}
@@ -2059,6 +2067,7 @@ function vTurf(g){if(SEL==null||!g.dist[SEL])SEL=(myD(g)[0]||g.dist[0]).id;const
   h+=`${g.city!==homeOf(g)?`<div class="note" style="margin:0 0 8px">Away from home: rackets pay ×${CM[g.city]}, draw 40% more heat, and your crew fights at 75%.</div>`:''}<div class="map">${tiles}</div>
   <div class="grid2" style="margin-top:8px"><div class="card mini"><span>Territory</span><b>${n}/${g.dist.length} · <i style="color:var(--gd)">+${eb}%</i></b></div>${(()=>{const nb=netBonus(g);return nb.b>0?`<div class="card mini"><span>National network</span><b><i style="color:var(--gd)">+${Math.round(nb.b*100)}%</i> · ${nb.cities} cities</b></div>`:''})()}<div class="card mini"><span>Violence rep</span><b style="color:${v>40?'#e08a82':v>15?'#d7b57a':'inherit'}">${v>60?'Bloodthirsty':v>35?'Feared':v>15?'Dangerous':'Quiet'} · +${Math.round((vioF(g)-1)*100)}% hits</b></div></div>
   <div class="card"><div class="serif" style="font-size:18px">${esc(d.n)}</div><div class="small" style="color:${oc}">${esc(on)} · ${['','Working-class','Middle-class','Wealthy'][d.w]}</div><div style="margin-top:8px">${det}</div></div>
+  ${myD(g).length?`<div class="card"><div class="row"><b class="sp">Fortifications</b><span class="muted small">+${fortB(g)} defense everywhere</span></div><div class="muted small" style="margin:3px 0 8px">The other families keep getting stronger every year. Strongest rival here: ${Math.round(Math.max(0,...R0.map(r=>r.str)))}.</div><div style="display:grid;gap:6px">${Object.entries(FORT).map(([k,f])=>g.f['fort_'+k]?`<div class="small" style="color:var(--gn)">✓ ${f.n} · ${money(f.u)}/yr</div>`:`<button class="btn sm" data-a="fort" data-x="${k}" ${cash(g)<f.c||g.prison?'disabled':''} style="text-align:left">${f.n} · ${money(f.c)}<br><span class="muted small">${f.d} ${money(f.u)}/yr upkeep.</span></button>`).join('')}</div></div>`:''}
   ${canExpand(g)&&cities.length<4?`<button class="btn gold sm" style="width:100%;margin-bottom:8px" data-a="expand">Expand to a new city · ${money(expandCost(g))}</button>`:''}
   ${g.ventures.length?`<div class="card ledger">${g.ventures.map(k=>`<div><span>${VEN[k].n}</span><span class="pos">${money(VEN[k].i/52)}/wk</span></div>`).join('')}</div>`:''}`;}
  else{
@@ -2275,7 +2284,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'ppl':{const[k,v]=x.split(':');return people(k,v);}
  case'mist':return people('mist',x);
  case'buy':{const[k,t]=x.split(':');return buyLife(k,+t);}
- case'gun':return buyGun(x);case'pt':return partnerAct(x);case'bz':return bizAct(x);case'bzbuy':return bizBuy(x);case'bzall':BIZALL=true;render();return;case'city':return goCity(x);case'expand':return expandMenu();case'heat':return heatOp(x);case'inv':return lawOp(x);case'save':save();toast('Saved.',true);return;case'export':return exportModal();case'import':return importModal();case'loadcode':return loadCode();case'copysave':{const t=$('#savecode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Copied.',true),()=>{t.select();toast('Select all and copy it manually.');});}catch(e){t.select();toast('Select all and copy it manually.');}return;}case'closerk':{const[id,k]=x.split(':');return closeRacket(+id,k);}case'op':return buyOp(x);case'emp':return buyEmp(x);
+ case'gun':return buyGun(x);case'fort':return buyFort(x);case'pt':return partnerAct(x);case'bz':return bizAct(x);case'bzbuy':return bizBuy(x);case'bzall':BIZALL=true;render();return;case'city':return goCity(x);case'expand':return expandMenu();case'heat':return heatOp(x);case'inv':return lawOp(x);case'save':save();toast('Saved.',true);return;case'export':return exportModal();case'import':return importModal();case'loadcode':return loadCode();case'copysave':{const t=$('#savecode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Copied.',true),()=>{t.select();toast('Select all and copy it manually.');});}catch(e){t.select();toast('Select all and copy it manually.');}return;}case'closerk':{const[id,k]=x.split(':');return closeRacket(+id,k);}case'op':return buyOp(x);case'emp':return buyEmp(x);
  case'found':return found();
  case'charity':return charity();case'vac':return vacation();case'launder':return launder();
  case'big':return bigMove(x);
