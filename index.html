@@ -402,10 +402,18 @@ Object.assign(OPS,{
  exfbi:{n:'Ex-FBI consultant on retainer',c:250000,u:50000,d:'Knows how they build cases. The case shrinks a little every week.'},
  mole:{n:'A mole in the FBI field office',c:500000,u:100000,d:'Federal case grows 25% slower — and you hear about raids first.'}
 });
+const LAWT=[
+ {n:'Public defender',s:'Public',c:0,tr:0,d:'Overworked, underpaid, and meets you ten minutes before court.'},
+ {n:'Neighborhood lawyer',s:'Local',c:15000,tr:.14,d:'Handles closings, divorces and your cousin\'s DUI.'},
+ {n:'Solid defense firm',s:'Solid',c:40000,tr:.28,d:'Real criminal lawyers. They win more than they lose.'},
+ {n:'Shark',s:'Shark',c:120000,tr:.42,d:'Famous for getting guilty men off. Cross-examines like a surgeon.'},
+ {n:'Ex-U.S. Attorney',s:'Ex-Fed',c:400000,tr:.5,d:'Used to run the office prosecuting you. Knows their playbook, and their weak spots. Your federal case cools faster every week.'},
+ {n:'Dream team',s:'Dream team',c:1500000,tr:.58,d:'Five partners, jury consultants and a TV-ready closing argument. Plea deals get much shorter.'},
+ {n:'The Fixer',s:'Fixer',c:5000000,tr:.62,d:'A former Attorney General. Every judge in the circuit owes him something. Once every three years he can make an indictment disappear before trial.'}];
 const INVOPS=[
  {k:'shred',n:'Shred and burn the books',c:25000,cd:4,inv:-5,d:'A long night with a shredder and a barrel in the yard.'},
  {k:'silence',n:'Buy a witness\'s silence',c:80000,cd:6,inv:-8,d:'A bartender who saw too much moves to Arizona, comfortably.'},
- {k:'wiretap',n:'Get a wiretap thrown out',c:100000,cd:10,inv:-14,p:g=>clamp(.25+g.lawyer*.18,.05,.85),need:g=>g.lawyer>=2,needT:'Needs a Solid or Shark lawyer',d:'Your lawyer finds a flaw in the warrant. Months of tapes, gone.'},
+ {k:'wiretap',n:'Get a wiretap thrown out',c:100000,cd:10,inv:-14,p:g=>clamp(.25+Math.min(3,g.lawyer)*.18+Math.max(0,g.lawyer-3)*.07,.05,.95),need:g=>g.lawyer>=2,needT:'Needs a Solid defense firm or better',d:'Your lawyer finds a flaw in the warrant. Months of tapes, gone.'},
  {k:'rival',n:'Feed the feds a rival family',c:0,cd:12,inv:-15,p:g=>odds(g.s.discretion,g.s.street,45),need:g=>liveR(g).length>0,needT:'No rivals left to give them',d:'An anonymous tip about somebody else\'s business. Dangerous if anyone finds out.'},
  {k:'smear',n:'Smear the lead agent',c:200000,cd:16,inv:-12,heat:3,p:g=>odds(g.s.charisma,g.s.business,g.pol+20,50),d:'An affair, a gambling debt, a leak to a reporter. True or not.'},
  {k:'transfer',n:'Get the case agent transferred',c:400000,cd:26,inv:-25,p:g=>odds(g.pol,g.s.charisma,40),need:g=>g.pol>=40,needT:'Needs Political Pull 40',d:'A congressman makes a call. Agent gets a promotion — in Anchorage.'},
@@ -666,7 +674,7 @@ function ledger(g,roll){
  if(fam(g)&&g.rank<4)trib=gross*[0.35,0.25,0.2,0.1][g.rank]*({honest:1,light:0.7,heavy:0.4}[g.tribute]);
  const pay=active(g).reduce((a,c)=>a+c.pay,0);
  const L=g.life;const up=(g.age<18?2000:12000)+L.car*6000+L.house*25000+(L.suits+L.jewel)*3000+(L.boat||0)*20000+(L.getaway||0)*25000+(L.art||0)*4000+g.kids.length*15000+(g.spouse&&g.spouse.married?20000:0)+(g.mistress?30000:0)+sec+empUp;
- const bribes=(g.npc.detective.pad?30000:0)+(g.npc.judge.owned?50000:0)+[0,15000,40000,120000][g.lawyer];
+ const bribes=(g.npc.detective.pad?30000:0)+(g.npc.judge.owned?50000:0)+LAWT[g.lawyer||0].c;
  const flash=(L.car+L.house+L.suits+L.jewel)*0.8+((L.boat||0)+(L.getaway||0)+(L.art||0))*0.5;
  const wars=liveR(g).filter(r=>r.war).length;heat+=wars*6;
  const net=rk+crew+street+cut+ven+emp-trib-pay-up-bribes;
@@ -732,7 +740,7 @@ function loseCrew(g,why){const a=active(g);if(!a.length)return'';const c=pick(a)
 function takeDistrict(g,d,keepAll){const prev=d.own;d.from=(prev!=='none'&&prev!=='family')?prev:null;d.own='you';d.dmg=[];d.sec=0;if(keepAll){d.lost=[];}else{const kept=d.rk.filter(k=>k==='protection'||k==='gambling').slice(0,1);d.lost=d.rk.filter(k=>!kept.includes(k));d.rk=kept;}const r=rival(g,prev);if(r){r.host=clamp(r.host+20);r.str=Math.max(0,r.str-2);r.bank=(r.bank||300000)*.85;}log(`You took ${d.n}.`);}
 function sentence(g,yrs){yrs=Math.max(1,Math.round(yrs));if(yrs>=30||g.age+yrs>=80){end('life');return`The judge reads the number: ${yrs} years. You do the math in your head before he finishes the sentence.`;}
  g.prison=yrs*52;g.inv=0;g.s.heat=10;g.npc.detective.pad=false;g.gb=60;g.served=0;g.appeal=null;g.appeals=0;g.gtEarned=0;g.f.nextAppeal=T(g)+8;log(`Sentenced to ${yrs} years in federal prison.`);return`${yrs} years. Your wife doesn't cry in court. She waits until the car.`;}
-function crimeSentence(g){return 3+rankNum(g)*2+Math.min(g.kills,6)+R(0,3)-g.lawyer;}
+function crimeSentence(g){return Math.max(1,3+rankNum(g)*2+Math.min(g.kills,6)+R(0,3)-g.lawyer);}
 
 const EV=[
 /* ---------- FORCED ---------- */
@@ -751,10 +759,11 @@ const EV=[
 {id:'indict',force:10,any:1,cond:g=>g.inv>=100&&!g.prison,title:g=>'United States v. '+g.last,kick:'Federal Indictment',
  text:g=>`Six in the morning. They come with a battering ram, a camera crew, and a forty-page indictment. Racketeering, extortion, conspiracy${g.kills?', murder in aid of racketeering':''}. Agent ${full(g.npc.fed)} reads you your rights like she's been rehearsing.\n\nYour lawyer says the government has tapes.${active(g).some(c=>c.rat)?' Your lawyer says the government has a witness.':''}`,
  ch:[
- {t:'Fight it in court',s:'Lawyer, judge, discretion — and anyone who flipped',p:g=>clamp(.12+g.lawyer*.14+(g.npc.judge.owned?.15:0)+(g.emp.includes('judgeship')?.25:0)+(g.emp.includes('scotus')?.3:0)+(g.emp.includes('president')?.2:0)+g.s.discretion/400-active(g).filter(c=>c.rat).length*.15-Math.min(g.kills,5)*.02,.04,.85),
+ {t:'Fight it in court',s:'Lawyer, judge, discretion — and anyone who flipped',p:g=>clamp(.12+LAWT[g.lawyer||0].tr+(g.npc.judge.owned?.15:0)+(g.emp.includes('judgeship')?.25:0)+(g.emp.includes('scotus')?.3:0)+(g.emp.includes('president')?.2:0)+g.s.discretion/400-active(g).filter(c=>c.rat).length*.15-Math.min(g.kills,5)*.02,.04,.85),
   f:(g,w)=>{if(w){g.inv=25;A({heat:-20,respect:12});g.f.teflon=(g.f.teflon||0)+1;log('Acquitted on all counts.');return`Eleven days of testimony. The jury is out for six hours. Not guilty, every count. Outside the courthouse you wink at the cameras. Every guy in the city sees it.`;}
    return sentence(g,crimeSentence(g)+2);}},
- {t:'Take a plea',s:'Shorter sentence. You keep your mouth shut.',f:g=>{A({respect:3});return sentence(g,Math.max(2,crimeSentence(g)*0.55));}},
+ {t:'Have the Fixer make it disappear',s:'Once every three years',hide:g=>g.lawyer<6||(g.f.sealT&&T(g)-g.f.sealT<156),p:()=>.75,f:(g,w)=>{g.f.sealT=T(g);if(w){g.inv=55;A({heat:-15,respect:6});log('The Fixer got the indictment sealed.');return`Your lawyer has lunch with a judge, then dinner with a deputy attorney general. On Monday the indictment is sealed "pending further review." It is never unsealed.`;}return`Even the Fixer can't stop this one. It goes to trial, and you lose.\n\n`+sentence(g,crimeSentence(g)+1);}},
+ {t:'Take a plea',s:'Shorter sentence. You keep your mouth shut.',f:g=>{A({respect:3});return sentence(g,Math.max(2,crimeSentence(g)*(g.lawyer>=5?.35:.55)));}},
  {t:'Cooperate with the government',s:'Give them everyone. Witness protection.',f:g=>{end('rat');return`You ask for a room with Agent ${full(g.npc.fed)}. You talk for nine days.`;}},
  {t:'Run',s:'You need serious money stashed — a jet or an island helps',req:g=>cash(g)>=(g.emp.includes('jet')?300000:500000),why:'Needs $500K',p:g=>clamp(odds(g.s.discretion,g.s.street,55)+(g.emp.includes('jet')?.12:0)+(g.emp.includes('island')?.25:0)+(g.emp.includes('passport')?.3:0)+(g.emp.includes('president')?.3:0)+(g.emp.includes('nation')?1:0),.05,.99),f:(g,w)=>{if(w){end('fugitive');return`Bail is posted. By morning you're on a boat.`;}return`They pick you up at a motel in Delaware with a bag full of cash and a passport that isn't yours. The judge isn't amused.\n\n`+sentence(g,crimeSentence(g)+4);}}
  ]},
@@ -1429,7 +1438,7 @@ Object.assign(ACT,{
  pCards:{n:'Run the Card Game',d:'Pinochle on the tier. Money and respect.',prison:1,run:g=>{const w=chance(odds(g.s.charisma,g.s.street,35));if(w){A({dirty:sc(g,800),respect:.5});return`Cigarettes, stamps and IOUs. By the end of the week half the tier owes you something.`;}A({respect:-.3,health:-2,hurt:0,gb:-6});return`Somebody accuses you of dealing seconds. It ends with a lunch tray.`;}},
  pStore:{n:'Commissary Hustle',d:'Sell contraband. Risky.',prison:1,run:g=>{if(chance(.15)){g.prison+=R(4,12);A({respect:-.5,gb:-15});return`A shakedown finds the stash under your bunk. More time added to your sentence.`;}A({dirty:sc(g,1500),street:.3,gb:-1});return`Smuggled cigarettes, phone time and real coffee, sold at a 400% markup.`;}}
 });
-const appealFee=g=>[15000,40000,90000,200000][g.lawyer||0];
+const appealFee=g=>[15000,40000,90000,200000,350000,700000,1200000][g.lawyer||0];
 function appealOdds(g){return .35;}
 Object.assign(ACT,{pPardon:{n:'Call in a Pardon',d:g=>`${money(100000000)} · the President signs it`,prison:1,ok:g=>g.emp.includes('president')&&!(g.f.hopardon&&T(g)-g.f.hopardon<208),run:g=>{if(cash(g)<1e8){G.ap++;toast('Needs $100M');return'NOOP';}A({cash:-1e8,respect:10});g.f.hopardon=T(g);g.prison=0;g.inv=0;g.appeal=null;log('Pardoned by the President.');return`The news breaks on a Friday night. Among forty-one pardons and commutations is your name. The warden walks you out personally. A car is waiting.`;}}});
 Object.assign(ACT,{pAppeal:{n:'File an Appeal',d:g=>g.appeal?`Pending — ruling in about ${Math.max(1,g.appeal.due-T(g))} wk`:`${money(appealFee(g))} · ≈${Math.round(appealOdds(g)*100)}% · ${3-(g.appeals||0)} left`,prison:1,ok:g=>true,menu:true}});
@@ -1734,7 +1743,7 @@ function people(k,x){const g=G,n=g.npc;FX=[];let t;const once=key=>{if(g.gifts[k
  if(k==='unpad'){n.detective.pad=false;toast('Cut the detective off the pad.');render();return;}
  if(k==='ald'){if(cash(g)<40000){toast('Needs $40K');return;}if(!once('ald'))return;A({cash:-40000,pol:9});n.alderman.rel=clamp(n.alderman.rel+12);t=`A fundraiser at your restaurant. ${CITIES[homeOf(g)].pol} ${full(n.alderman)} gives a speech about safe streets.`;}
  if(k==='judge'){if(cash(g)<100000){toast('Needs $100K');return;}if(!useAP())return;const w=chance(odds(g.s.charisma,g.s.business,g.pol,48));A({cash:-100000});if(w){n.judge.owned=true;t=`Through his brother-in-law, ${n.judge.first} ${n.judge.last} becomes a friend of yours. His friendship will cost $50K a year and might be worth decades.`;}else{A({inv:8});t=`The judge returns the money through a lawyer, with a note. Someone else reads the note too.`;}CUR={title:'The Judge',ch:[]};showResult(t,w);$('#modal').classList.remove('hidden');return;}
- if(k==='lawyer'){g.lawyer=+x;toast('Retained: '+['Public defender','Neighborhood lawyer','Solid defense firm','Shark'][g.lawyer]);render();return;}
+ if(k==='lawyer'){g.lawyer=+x;toast('Retained: '+LAWT[g.lawyer].n);render();return;}
  if(k==='ma'){if(!useAP())return;A({mother:2,health:.4,heat:-1});t=`Sunday gravy at Ma's. She asks if you're eating. She asks if you're going to church. She doesn't ask anything else.`;}
  if(k==='spouse'){if(cash(g)<15000){toast('Needs $15K');return;}if(!once('sp'))return;A({cash:-15000,spouse:8});t=`Earrings from a jeweler who owes you money. ${g.spouse.first} wears them to Mass.`;}
  if(k==='love'){const who=x==='spouse'?g.spouse:x==='dating'?g.dating:g.mistress;if(!who)return;if(!useAP())return;
@@ -1837,7 +1846,7 @@ function economy(){const g=G;if(g.ending)return showEnding();const t=T(g),M=1/52
  const decay=5+g.s.discretion/10+L.fix*1.2+(g.npc.detective.pad?6:0)+g.pol/20+(g.ops.scanner?3:0)+(g.ops.carswap?2:0)+(g.ops.lobbyist?5:0)+(g.emp.includes('media')?6:0)+(g.emp.includes('governor')?8:0)+(g.emp.includes('network')?12:0);
  g.s.heat=clamp(g.s.heat+(L.heatGen*.55+L.flash-decay)*M);if(g.prison)g.s.heat=Math.min(g.s.heat,15);
  const rats=active(g).filter(c=>c.rat).length+g.crew.filter(c=>c.st==='p'&&c.rat).length;
- let di=Math.max(0,g.s.heat-35)/2.5+Math.max(0,g.s.heat-65)*10+rats*(g.emp&&g.emp.includes('intel')?3.5:7)+(g.dirty>500000&&L.laund<50000?3:0)-(g.s.heat<20?5:0)-g.pol/30-(g.npc.judge.owned?2:0);if(!trad(g))di*=1.15;if(di>0&&g.ops.burners)di*=.85;if(di>0&&g.ops.lobbyist)di*=.9;if(di>0&&g.ops.couriers)di*=.8;if(di>0&&g.ops.mole)di*=.75;if(g.ops.exfbi)di-=4;if(di>0&&g.emp.includes('senator'))di*=.5;if(di>0&&g.emp.includes('governor'))di*=.6;if(di>0&&g.emp.includes('whitehouse'))di*=.67;if(di>0&&g.emp.includes('president'))di*=.25;if(g.emp.includes('cia'))di-=4;if(g.emp.includes('intel'))di-=5;if(g.prison)di=-10;
+ let di=Math.max(0,g.s.heat-35)/2.5+Math.max(0,g.s.heat-65)*10+rats*(g.emp&&g.emp.includes('intel')?3.5:7)+(g.dirty>500000&&L.laund<50000?3:0)-(g.s.heat<20?5:0)-g.pol/30-(g.npc.judge.owned?2:0);if(!trad(g))di*=1.15;if(di>0&&g.ops.burners)di*=.85;if(di>0&&g.ops.lobbyist)di*=.9;if(di>0&&g.ops.couriers)di*=.8;if(di>0&&g.ops.mole)di*=.75;if(g.ops.exfbi)di-=4;if(di>0&&g.emp.includes('senator'))di*=.5;if(di>0&&g.emp.includes('governor'))di*=.6;if(di>0&&g.emp.includes('whitehouse'))di*=.67;if(di>0&&g.emp.includes('president'))di*=.25;if(g.emp.includes('cia'))di-=4;if(g.emp.includes('intel'))di-=5;if(g.lawyer>=4)di-=g.lawyer-2;if(g.prison)di=-10;
  g.inv=clamp(g.inv+di*M);g.f.vio=(g.f.vio||0)*.99;
  if(g.ops.doctor&&g.s.health<80)g.s.health=clamp(g.s.health+.15);
  for(const c of g.crew){if(c.st==='p'&&c.out&&c.out<=t){c.st='a';c.out=0;notes.push(`${crewName(c)} came home from prison.`);}}
@@ -2092,7 +2101,7 @@ function vPeople(g){const n=g.npc,P=g.prison;const ini=p=>(p.first[0]||'')+(p.la
   h+=pcard(ini(n.fed),'SA '+full(n.fed),`FBI — not for sale · ${invStage(g.inv)}`,null);
   h+=pcard(ini(n.alderman),CITIES[homeOf(g)].pol+' '+full(n.alderman),'Zoning, licenses, contracts',n.alderman.rel,row(`<button class="btn sm" data-a="ppl" data-x="ald" ${P?'disabled':''}>Fund his campaign · $40K</button>`));
   if(g.pol>=35||n.judge.owned)h+=pcard('⚖',n.judge.first+' '+n.judge.last,n.judge.owned?'<span class="tag g">A friend</span> $50K/yr · helps at trial':'Federal District Court',null,n.judge.owned?'':row(`<button class="btn sm" data-a="ppl" data-x="judge" ${noAP?'disabled':''}>Cultivate · $100K · ≈${Math.round(odds(g.s.charisma,g.s.business,g.pol,48)*100)}%</button>`));
-  h+=`<div class="card"><div style="font-weight:600">Your lawyer</div><div class="muted small" style="margin-bottom:6px">Yearly retainer. Matters enormously at trial.</div><div class="seg">${['Public','Local $15K','Solid $40K','Shark $120K'].map((t,i)=>`<button data-a="ppl" data-x="lawyer:${i}" class="${g.lawyer===i?'on':''}">${t}</button>`).join('')}</div></div>`;}
+  h+=`<div class="card"><div style="font-weight:600">Your lawyer</div><div class="muted small" style="margin-bottom:6px">Yearly retainer. Matters enormously at trial.</div><div class="seg">${LAWT.map((t,i)=>`<button data-a="ppl" data-x="lawyer:${i}" class="${g.lawyer===i?'on':''}">${t.s}${t.c?` ${money(t.c)}`:''}</button>`).join('')}</div><div class="small" style="margin-top:8px"><b>${LAWT[g.lawyer||0].n}</b> · <span class="muted">${LAWT[g.lawyer||0].d} ${LAWT[g.lawyer||0].c?money(LAWT[g.lawyer||0].c)+'/yr.':''}</span></div></div>`;}
  else{
   if(n.mother.alive)h+=pcard('M',esc(g.story.maName)+' (Ma)',`Age ${n.mother.age}`,n.mother.rel,row(`<button class="btn sm" data-a="ppl" data-x="ma" ${noAP?'disabled':''}>Sunday dinner · cools heat</button>`));
   if(partner(g))h+=partnerCard(g);
@@ -2112,7 +2121,7 @@ function vLaw(g){const L=ledger(g,false);const dis=g.ap<1||g.prison;
   <button class="act" data-a="act" data-x="laylow" ${dis?'disabled':''}><b>Lay Low</b><span>1 action · heat −${2.5+(g.ops.safehouse?2:0)}</span></button>
   <button class="act" data-a="act" data-x="sweep" ${dis||!active(g).length?'disabled':''}><b>Sweep for Wires</b><span>1 action · $15K</span></button>
   <button class="act" data-a="launder" ${g.dirty<1000?'disabled':''}><b>Launder Cash</b><span>Up to ${money(100000+g.s.business*3000)} · 20% fee</span></button>
-  <button class="act" data-a="go" data-x="people:law"><b>Lawyer & Pad</b><span>${['Public defender','Local lawyer','Solid firm','Shark'][g.lawyer]} · ${g.npc.detective.pad?'cop on pad':'no cop'}</span></button></div>
+  <button class="act" data-a="go" data-x="people:law"><b>Lawyer & Pad</b><span>${LAWT[g.lawyer||0].n} · ${g.npc.detective.pad?'cop on pad':'no cop'}</span></button></div>
   ${g.f.card?`<div class="card muted small" style="margin-top:8px">Agent ${full(g.npc.fed)}'s card is still in your wallet.</div>`:''}`;}
  if(SUB.law==='case')h+=`<div style="display:grid;gap:6px">${INVOPS.filter(x=>!x.hide||!x.hide(g)).map(x=>op('inv',x,'inv')).join('')}</div><div class="muted small" style="margin:8px 2px 0">Permanent help is in Shop → Ops: couriers, an ex-FBI consultant, a mole, burner phones, a lobbyist.</div>`;
  if(SUB.law==='heat')h+=`<div style="display:grid;gap:6px">${HEATOPS.map(x=>op('heat',x,'heat')).join('')}</div><div class="muted small" style="margin:8px 2px 0">A week with no actions also takes off 10 heat and 5 from the case.</div>`;
