@@ -217,25 +217,26 @@ body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .neonr{animation:flick 6s infinite}
 .ember{animation:ember 2.4s ease-in-out infinite}
 @keyframes ember{0%,100%{opacity:.55}50%{opacity:1;r:2.2}}
-.smoke{stroke-dasharray:60;animation:smoke 5s linear infinite}
+.smokeg{animation:drift 9s ease-in-out infinite alternate}@keyframes drift{from{transform:translate(0,0)}to{transform:translate(-6px,-10px)}}.grain{animation:grainj .4s steps(2) infinite}@keyframes grainj{0%{transform:translate(0,0)}50%{transform:translate(-7px,5px)}100%{transform:translate(4px,-6px)}}
 @keyframes smoke{from{stroke-dashoffset:60;opacity:.4}to{stroke-dashoffset:-60;opacity:0}}
 .rain{animation:rainf .5s linear infinite}
 @keyframes rainf{from{transform:translate(0,-26px)}to{transform:translate(-4px,0)}}
-@media (prefers-reduced-motion:reduce){.neon,.neonr,.ember,.smoke,.rain{animation:none}}
+@media (prefers-reduced-motion:reduce){.neon,.neonr,.ember,.smokeg,.grain,.rain{animation:none}}
 .tblock{position:relative;margin-top:-12vh;padding:0 24px calc(28px + env(safe-area-inset-bottom));text-align:center}
 .kick2{font-size:11px;letter-spacing:5px;text-transform:uppercase;color:var(--gd)}
-.logo2{font-family:var(--serif);font-weight:900;font-size:clamp(72px,24vw,112px);line-height:.95;letter-spacing:10px;margin:6px 0 0 10px;background:linear-gradient(180deg,#f6e2b4 0%,#c9a35b 48%,#7d5d28 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 2px 24px rgba(201,163,91,.15)}
+.logo2{font-family:var(--serif);font-weight:700;font-size:clamp(64px,21vw,104px);line-height:.95;letter-spacing:16px;margin:6px 0 0 16px;color:#ece3cf;text-shadow:0 2px 30px rgba(0,0,0,.9),0 0 1px #000}
 .rule2{display:flex;align-items:center;gap:10px;margin:8px auto 12px;max-width:220px}.rule2 span{flex:1;height:1px;background:linear-gradient(90deg,transparent,#8a2f2a)}.rule2 span:last-child{transform:scaleX(-1)}.rule2 i{font-style:normal;color:#b8463e;font-size:10px}
 .epi2{font-family:var(--serif);font-style:italic;font-size:19px;color:#e9e4d8}
 .tag2{color:var(--mu);font-size:13.5px;line-height:1.55;max-width:360px;margin:10px auto 22px}
 .tbtn{display:block;width:100%;max-width:420px;margin:0 auto 10px;padding:13px 16px;border:1px solid var(--ln);border-radius:8px;background:rgba(18,20,24,.85);text-align:center}
 .tbtn b{display:block;font-size:15px;letter-spacing:1.5px;text-transform:uppercase;font-weight:600}
 .tbtn span{display:block;font-size:12px;color:var(--mu);margin-top:3px}
-.tbtn.gold{background:linear-gradient(180deg,#d8b46a,#b48a42);border-color:#e0bf7a;color:#16120a;box-shadow:0 8px 28px rgba(201,163,91,.22)}
-.tbtn.gold span{color:#3d2e12}
+.tbtn{border-radius:2px}.tbtn.gold{background:#0c0a08;border-color:#b8954f;color:#e9d3a3;box-shadow:inset 0 0 0 1px rgba(184,149,79,.25)}
+.tbtn.gold span{color:#a89574}
 .tlink{display:block;margin:6px auto 0;font-size:12.5px;color:var(--gd);text-decoration:underline;text-underline-offset:3px;padding:8px}
 .omerta{margin-top:14px;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#5c5850}
 #app:has(.title2){padding-bottom:0}
+body:has(.title2) #rain{display:none}
 .title2 ~ *{display:none}
 @media(min-width:600px){.scene{height:auto;max-height:none;aspect-ratio:400/520;width:min(100%,440px);margin:0 auto;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}.tblock{margin-top:-120px}}
 #tabs button{font-size:9.8px;letter-spacing:.5px;padding:10px 0}
@@ -1866,7 +1867,7 @@ function economy(){const g=G;if(g.ending)return showEnding();const t=T(g),M=1/52
  if(g.dating){pFix(g.dating);g.dating.rel=clamp(g.dating.rel-.35);if(g.dating.rel<12){const p=g.dating;notes.push(`<span class="neg">${p.first} ended it. You stopped showing up.</span>`);log(`${p.first} broke up with you.`);if(p.inv>=2)A({inv:4});g.dating=null;}}
  g.f.gfRisk=Math.max(0,(g.f.gfRisk||0)-.1);
  if(fam(g)&&g.rank<4){const base=g.tribute==='honest'?1:-1;g.favor=clamp(g.favor+(base+(L.trib>100000?2:0))*M);}
- g.yt.inc+=inc+Math.max(0,BZ.net);g.yt.out+=out+Math.max(0,-BZ.net);g.yt.notes.push(...notes.map(n=>'Wk '+(g.week+1)+' — '+n));
+ if(!g.yt)g.yt={inc:0,out:0,h0:g.s.heat,i0:g.inv,notes:[]};g.yt.inc+=inc+Math.max(0,BZ.net);g.yt.out+=out+Math.max(0,-BZ.net);g.yt.notes.push(...notes.map(n=>'Wk '+(g.week+1)+' — '+n));
  g.lastWeek={inc,out,net:inc-out};
  if(g.week===51){const y=g.yt;const html=`<div class="card dark ledger" style="margin-top:4px"><div><span>Brought in</span><span class="pos">+${money(y.inc)}</span></div><div><span>Paid out (kick-up, payroll, bribes, living)</span><span class="neg">−${money(y.out)}</span></div><div class="tot"><span>Net for ${g.year}</span><span class="${y.inc-y.out<0?'neg':'pos'}">${money(y.inc-y.out)}</span></div></div>
  <div class="ledger" style="margin-top:10px"><div><span>Heat</span><span>${Math.round(y.h0)} → ${Math.round(g.s.heat)}</span></div><div><span>Federal case</span><span>${Math.round(y.i0)} → ${Math.round(g.inv)}</span></div><div><span>Territory</span><span>${myD(g).length} of ${g.dist.length}</span></div><div><span>Cash on hand</span><span>${money(cash(g))}</span></div></div>
@@ -1930,7 +1931,7 @@ function storyQs(g){const s=ensureStory(g);const mk=(key,title,text,tbl)=>({titl
  if(!s.want)q.push(mk('want','What You Want','Strip away the suits and the talk. Underneath, what is all this for?',WANT));
  return q;}
 function tellStory(){const q=storyQs(G);if(!q.length)return;Q=q;openEvent(Q.shift());}
-const sc=(g,base)=>Math.max(base,Math.round(base*clamp(Math.sqrt(netWorth(g)/60000),1,40)/1000)*1000);
+const sc=(g,base)=>Math.max(base,Math.round(base*clamp(Math.sqrt(Math.max(0,netWorth(g))/60000),1,40)/1000)*1000);
 
 /* ================= ADVISOR ================= */
 function advice(g){const a=[],add=(t,tab,sub,bad)=>a.push({t,tab,sub,bad});const L=ledger(g,false);
@@ -2160,81 +2161,34 @@ function vShop(g){const c=cash(g);const dw=(cost,own)=>!own&&g.clean<cost&&c>=co
 
 /* ================= TITLE / SETUP ================= */
 function skyline(){let s='';let x=0;while(x<800){const w=R(28,70),h=R(60,240);s+=`<rect x="${x}" y="${260-h}" width="${w}" height="${h}" fill="#101216"/>`;for(let wy=260-h+10;wy<250;wy+=14)for(let wx=x+6;wx<x+w-6;wx+=10)if(chance(.12))s+=`<rect x="${wx}" y="${wy}" width="4" height="6" fill="${chance(.8)?'#c9a35b':'#e9e4d8'}" opacity="${(Math.random()*.6+.2).toFixed(2)}"/>`;x+=w+R(0,6);}return`<svg class="sky" viewBox="0 0 800 260" preserveAspectRatio="xMidYMax slice">${s}</svg>`;}
-function noirScene(){let win='',x=0;const far=[];while(x<400){const w=R(22,46),h=R(90,210);far.push(`<rect x="${x}" y="${300-h}" width="${w}" height="${h+40}" fill="#0b0d12"/>`);for(let wy=300-h+8;wy<290;wy+=11)for(let wx=x+4;wx<x+w-4;wx+=8)if(chance(.09))win+=`<rect x="${wx}" y="${wy}" width="3" height="5" fill="${chance(.85)?'#d9a85a':'#e9e4d8'}" opacity="${(Math.random()*.5+.25).toFixed(2)}"/>`;x+=w+R(0,4);}
- let rain='';for(let i=0;i<70;i++){const rx=R(-20,420),ry=R(-40,520),l=R(14,26);rain+=`<line x1="${rx}" y1="${ry}" x2="${rx-4}" y2="${ry+l}"/>`;}
+function noirScene(){
+ let blinds='';for(let i=0;i<11;i++){const y=40+i*30;blinds+=`<rect x="-80" y="${y}" width="620" height="${13-i*.35}" />`;}
  return`<svg class="noir" viewBox="0 0 400 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
  <defs>
-  <linearGradient id="nsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040508"/><stop offset=".55" stop-color="#0d0c10"/><stop offset="1" stop-color="#2a1a10"/></linearGradient>
-  <radialGradient id="nlamp" cx=".5" cy="0" r="1"><stop offset="0" stop-color="#f3c77a" stop-opacity=".55"/><stop offset=".55" stop-color="#d9a85a" stop-opacity=".12"/><stop offset="1" stop-color="#d9a85a" stop-opacity="0"/></radialGradient>
-  <radialGradient id="npool" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f3c77a" stop-opacity=".35"/><stop offset="1" stop-color="#f3c77a" stop-opacity="0"/></radialGradient>
-  <linearGradient id="nstreet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0e12"/><stop offset="1" stop-color="#050608"/></linearGradient>
-  <filter id="nglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-  <radialGradient id="nred" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff3a3a" stop-opacity=".22"/><stop offset="1" stop-color="#ff3a3a" stop-opacity="0"/></radialGradient>
+  <radialGradient id="wall" cx=".22" cy=".38" r=".85"><stop offset="0" stop-color="#2b2218"/><stop offset=".45" stop-color="#140f0b"/><stop offset="1" stop-color="#050404"/></radialGradient>
+  <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e8c58c" stop-opacity=".34"/><stop offset=".55" stop-color="#d9ac6a" stop-opacity=".14"/><stop offset="1" stop-color="#d9ac6a" stop-opacity="0"/></linearGradient>
+  <linearGradient id="rim" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f0d3a0" stop-opacity=".9"/><stop offset="1" stop-color="#f0d3a0" stop-opacity="0"/></linearGradient>
+  <radialGradient id="vig" cx=".45" cy=".42" r=".75"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".88"/></radialGradient>
+  <filter id="soft"><feGaussianBlur stdDeviation="1.6"/></filter>
+  <filter id="smk" x="-60%" y="-60%" width="220%" height="220%"><feTurbulence type="fractalNoise" baseFrequency=".018 .045" numOctaves="2" seed="7"><animate attributeName="seed" values="1;30;1" dur="14s" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="34"/><feGaussianBlur stdDeviation="3.2"/></filter>
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .45  0 0 0 0 .4  0 0 0 .55 0"/></filter>
+  <clipPath id="win"><polygon points="0,0 290,0 120,520 0,520"/></clipPath>
+  <path id="man" d="M400 520 L400 330 C380 318 356 306 338 296 C352 284 360 270 362 252 C344 262 326 268 318 270 C312 250 312 232 316 214 C322 198 326 182 324 170 L362 166 C372 165 380 160 372 156 C360 150 344 150 334 151 L330 112 C326 98 312 92 296 96 C286 88 268 88 258 96 C240 94 228 104 228 120 L226 153 C210 154 186 158 174 164 C168 168 176 172 190 172 L214 172 C216 182 212 190 206 196 C200 202 196 210 192 222 C190 228 196 230 202 230 C202 236 200 240 204 244 C202 248 204 252 208 252 C206 258 210 262 214 264 C216 272 214 280 222 284 C232 288 244 288 254 290 L256 302 C246 316 236 330 226 350 C214 380 206 430 200 520 Z"/>
  </defs>
- <rect width="400" height="520" fill="url(#nsky)"/>
- 
- ${far.join('')}${win}
- <!-- club building -->
- <rect x="236" y="150" width="164" height="250" fill="#08090c"/>
- <rect x="252" y="176" width="34" height="46" fill="#120f0b"/><rect x="304" y="176" width="34" height="46" fill="#2a1d0e" opacity=".9"/><rect x="356" y="176" width="34" height="46" fill="#120f0b"/>
- <rect x="304" y="176" width="34" height="46" fill="#d9a85a" opacity=".18"/>
- <path d="M252 240h138M252 244h138M262 240v30M290 240v30M318 240v30M346 240v30M374 240v30" stroke="#16181d" stroke-width="2"/>
- <g class="neon" filter="url(#nglow)"><rect x="256" y="290" width="132" height="32" rx="4" fill="none" stroke="#ff3a3a" stroke-width="2"/><text x="322" y="311" text-anchor="middle" font-family="Playfair Display,Georgia,serif" font-size="13" font-weight="700" letter-spacing="1.5" fill="#ff5a4a">SOCIAL CLUB</text></g>
- <rect x="300" y="334" width="44" height="66" fill="#1d130b"/><rect x="300" y="334" width="44" height="66" fill="#d9a85a" opacity=".22"/><rect x="318" y="334" width="2" height="66" fill="#08090c"/>
- <!-- lamp light -->
- <polygon points="96,118 30,410 170,410" fill="url(#nlamp)"/>
- <ellipse cx="100" cy="414" rx="90" ry="16" fill="url(#npool)"/>
- <!-- street -->
- <rect x="0" y="400" width="400" height="120" fill="url(#nstreet)"/>
- <rect x="0" y="398" width="400" height="3" fill="#1a1b20"/>
- <ellipse cx="99" cy="430" rx="6" ry="26" fill="url(#npool)"/>
- <ellipse cx="322" cy="418" rx="44" ry="14" fill="url(#nred)" class="neonr"/>
- <!-- lamp post -->
- <rect x="94" y="120" width="5" height="282" fill="#07080a"/><path d="M84 400h25v6H84z" fill="#07080a"/>
- <path d="M80 112h33l-5 10H85z" fill="#07080a"/><rect x="88" y="121" width="17" height="3" fill="#f3c77a" opacity=".95"/>
- <!-- the man -->
- <defs><linearGradient id="gmet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d636d"/><stop offset=".5" stop-color="#2a2e35"/><stop offset="1" stop-color="#15171b"/></linearGradient>
-  <linearGradient id="gwood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4021"/><stop offset="1" stop-color="#2e1a0c"/></linearGradient></defs>
- <g transform="translate(136,401) scale(1.22)">
-  <g fill="#030304">
-   <path d="M-11 -1c-1-3 0-5 3-5h5l1 6z M3 -6h6c3 0 5 2 4 5H3z"/>
-   <path d="M-10 -32h8l-1 27h-6z M2 -32h8l1 27h-6z"/>
-   <path d="M-17 -103c5-4 29-4 34 0l3 30-3 41c-2 3-32 3-34 0l-3-41z"/>
-   <path d="M-8 -106l8 5 8-5 3 8-11 7-11-7z"/>
-   <ellipse cx="0" cy="-114" rx="6" ry="7.5"/>
-   <ellipse cx="0" cy="-121" rx="18" ry="3.4"/>
-   <path d="M-10 -121c-1-8 2-13 10-13s11 5 10 13z"/>
-   <path d="M-15 -100c-6 14-6 28 3 40l7-3c-6-10-6-22-3-34z"/>
-   <path d="M15 -100c5 12 9 24 13 34l-6 3c-4-9-8-21-10-31z"/>
-  </g>
-  <path d="M-4 -133.5c2 2 6 2 8 0" fill="none" stroke="#1a1b1f" stroke-width="1"/>
-  <rect x="-10" y="-125" width="20" height="2.4" fill="#3a2c18"/>
-  <path d="M-3 -104l3 9 3-9z" fill="#2a2620"/><path d="M-.6 -102h1.2l.6 7h-2.4z" fill="#030304"/>
-  <path d="M7 -96l5 -1 -1 3z" fill="#bfb49e" opacity=".85"/>
-  <!-- Thompson -->
-  <g transform="rotate(-14 8 -60)">
-   <path d="M-22 -54l15 -8 2 6 -15 8z" fill="url(#gwood)"/>
-   <rect x="-6" y="-65" width="22" height="8" rx="1.2" fill="url(#gmet)"/>
-   <path d="M-2 -58h5l-1.5 9h-5z" fill="url(#gwood)"/>
-   <circle cx="8" cy="-49" r="8" fill="url(#gmet)"/><circle cx="8" cy="-49" r="5" fill="none" stroke="#7a808a" stroke-width=".7" opacity=".7"/><circle cx="8" cy="-49" r="1.4" fill="#0a0b0d"/>
-   <path d="M19 -58h5l-1 9h-5z" fill="url(#gwood)"/>
-   <rect x="16" y="-64" width="25" height="4.2" fill="url(#gmet)"/>
-   <path d="M19 -64v4.2M22 -64v4.2M25 -64v4.2M28 -64v4.2M31 -64v4.2M34 -64v4.2M37 -64v4.2" stroke="#0e1013" stroke-width=".9"/>
-   <rect x="40" y="-64.8" width="6" height="5.6" rx=".8" fill="#2a2e35"/>
-   <path d="M-6 -65h47" stroke="#a9b0ba" stroke-width=".6" opacity=".55"/>
-   <ellipse cx="0" cy="-55" rx="3.4" ry="3" fill="#030304"/><ellipse cx="21" cy="-55" rx="3.4" ry="3" fill="#030304"/>
-  </g>
-  <path d="M-18 -121c0 0 3-1 8-1 M-10 -122c-1-7 1-11 4-12 M-17 -102c-1 20-2 45-3 70 M-10 -32v27" fill="none" stroke="#f3c77a" stroke-width=".9" opacity=".5"/>
- </g>
- <circle cx="143.5" cy="264" r="1.6" fill="#ff8a3a" class="ember"/>
- <path class="smoke" d="M144.5 261c-3-8 5-12 1-20s5-12 1-20" fill="none" stroke="#c9c2b4" stroke-width="1.4" opacity=".35"/>
- <!-- sedan -->
- <g fill="#040405"><path d="M196 384c4-14 14-20 30-22l14-16c4-4 9-6 16-6h40c8 0 12 2 17 7l14 15c14 1 24 6 27 22l2 16H194z"/>
-  <circle cx="226" cy="400" r="12"/><circle cx="330" cy="400" r="12"/></g>
- <path d="M246 360l12-13h22v13zM286 360v-13h16l11 13z" fill="#111317"/>
- <rect x="348" y="376" width="6" height="5" fill="#c52a22"/>
- <g class="rain" stroke="#b9c4d6" stroke-width=".8" opacity=".35">${rain}</g>
- <rect width="400" height="520" fill="url(#nsky)" opacity=".0"/>
+ <rect width="400" height="520" fill="url(#wall)"/>
+ <g clip-path="url(#win)" fill="url(#beam)" transform="skewY(14) translate(0,-40)" filter="url(#soft)">${blinds}</g>
+ <use href="#man" fill="#050505"/>
+ <path d="M190 172 L214 172 C216 182 212 190 206 196 C200 202 196 210 192 222 C190 228 196 230 202 230 C202 236 200 240 204 244 C202 248 204 252 208 252 C206 258 210 262 214 264 C216 272 214 280 222 284" fill="none" stroke="url(#rim)" stroke-width="1.6" opacity=".85" filter="url(#soft)"/>
+ <path d="M174 164 C186 158 210 154 226 153" fill="none" stroke="#e9c992" stroke-width="1.2" opacity=".55"/>
+ <path d="M228 152 L228 120 C228 104 240 94 258 96" fill="none" stroke="#e9c992" stroke-width="1" opacity=".35"/>
+ <path d="M226 350 C214 380 206 430 200 520" fill="none" stroke="#e9c992" stroke-width="1.2" opacity=".25" filter="url(#soft)"/>
+ <rect x="228" y="141" width="106" height="9" fill="#1c1610" opacity=".9"/>
+ <g clip-path="url(#win)" fill="#e8c58c" opacity=".07" transform="skewY(14) translate(0,-40)"><use href="#man" transform="translate(0,40) skewY(-14)" fill="none"/>${blinds}</g>
+ <line x1="207" y1="248" x2="170" y2="262" stroke="#a49a8a" stroke-width="2.4" stroke-linecap="round" opacity=".85"/>
+ <line x1="173" y1="261" x2="169" y2="262.6" stroke="#ff6a1e" stroke-width="2.8" stroke-linecap="round" class="ember"/><circle cx="170" cy="262" r="7" fill="#ff6a1e" opacity=".18" filter="url(#soft)" class="ember"/>
+ <g filter="url(#smk)" opacity=".5" class="smokeg"><path d="M168 258 C150 230 176 210 158 182 C142 158 170 136 150 104 C138 84 156 60 140 30" fill="none" stroke="#cfc6b6" stroke-width="7"/><path d="M168 258 C186 236 162 214 182 196 C198 180 176 150 196 132" fill="none" stroke="#cfc6b6" stroke-width="4" opacity=".6"/></g>
+ <rect width="400" height="520" fill="url(#vig)"/>
+ <rect width="400" height="520" filter="url(#grain)" opacity=".22" class="grain"/>
 </svg>`;}
 function renderTitle(){$('#hdr').classList.add('hidden');$('#dock').classList.add('hidden');const sv=loadSave();
  $('#view').innerHTML=`<div class="title2">
