@@ -2,3 +2,6 @@
 wrangler.jsonc
 README.md
 .assetsignore
+src
+node_modules
+package.json
