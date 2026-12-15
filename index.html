@@ -22,7 +22,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #app{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:0 0 150px}
 .hidden{display:none!important}
 /* header */
-#hdr{position:sticky;top:0;z-index:5;background:linear-gradient(#0a0b0df2,#0a0b0de0);backdrop-filter:blur(6px);border-bottom:1px solid var(--ln);padding:12px 16px 10px}
+.favrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;margin-bottom:8px}.favrow span{flex:1;min-width:0}.favrow b{display:block;font-size:13.5px;font-weight:600}.favrow small{display:block;font-size:11.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.favrow i{font-style:normal;color:var(--gd);font-size:18px}
+.grid2.moves{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.moves .act.more{border-style:dashed;border-color:var(--gd2)}.moves .act.more b{color:var(--gd)}
+.moves .act{padding:8px 9px;min-height:54px}
+.moves .act b{font-size:12.5px;line-height:1.2}
+.moves .act span{font-size:10.5px;-webkit-line-clamp:2;line-height:1.3}
+@media(max-width:350px){.grid2.moves{grid-template-columns:1fr 1fr}}
+.paper{padding:7px 12px!important;margin-bottom:8px!important}.paper b{font-size:14px!important;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+
+#hdr{position:sticky;top:0;z-index:5;background:#0a0b0d;border-bottom:1px solid var(--ln);padding:12px 16px 10px}
 .hname{font-family:var(--serif);font-size:19px;font-weight:700;letter-spacing:.2px;line-height:1.2}
 .hsub{color:var(--mu);font-size:12px;letter-spacing:.6px;text-transform:uppercase;margin-top:2px}
 .hrow{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
@@ -200,7 +209,7 @@ input,textarea,select{font-size:16px!important}
 #modal{overscroll-behavior:contain}
 #modal .box{touch-action:pan-y}
 body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
-#hdr{padding-top:max(8px,env(safe-area-inset-top))}
+#hdr{padding-top:calc(env(safe-area-inset-top,0px) + 12px)}
 #hdr .hrow{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1.35fr) minmax(0,.9fr) minmax(0,.9fr) auto;overflow:visible}
 #hdr .chip{padding:3px 4px}#hdr .chip b{letter-spacing:.2px;margin-right:2px}
 #hdr .chip{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -2219,7 +2228,7 @@ const rwText=rw=>Object.entries(rw).map(([k,v])=>k==='dirty'?'+'+money(v):`+${v}
 function claimGoal(k){const g=G,gl=GOALS.find(x=>x.k===k);if(!gl||g.goals[k]||!gl.ok(g))return;g.goals[k]=T(g);FX=[];A(gl.rw);log(`Milestone: ${gl.n}.`);toast(`${gl.n} · ${rwText(gl.rw)}`,true);render();}
 
 /* ================= RENDER ================= */
-let SUB={life:'week',turf:'map',people:'blood',law:'status',shop:'guns'},CREWOPEN=null,RKOPEN=false,SHOPALL=false;
+let ADVALL=false;let SUB={life:'week',turf:'map',people:'blood',law:'status',shop:'guns'},CREWOPEN=null,RKOPEN=false,SHOPALL=false;
 function lim(arr,n){if(SHOPALL||arr.length<=n+1)return arr.join('');return arr.slice(0,n).join('')+`<button class="btn sm" data-a="shopall">Show ${arr.length-n} more ▾</button>`;}
 function render(){if(!G||G.ending)return;renderHdr();renderTabs();const v=$('#view');
  v.innerHTML=({life:vLife,crew:vCrew,turf:vTurf,biz:vBiz,people:vPeople,law:vLaw,shop:vShop}[TAB]||vLife)(G);}
@@ -2239,7 +2248,8 @@ const st2=(label,v,col)=>`<div class="st2"><div><span>${label}</span><b>${Math.r
 function vLife(g){const L=ledger(g,false);ensureStory(g);favRefresh(g);const sub=SUB.life;
  let h=subseg('life',[['week','This week'],['you','You'],['legacy','Legacy'],['books','Books'],['story','Story']]);
  if(sub==='week'){
-  const acts=Object.entries(ACT).filter(([k,a])=>g.prison?a.prison:!a.prison&&a.ok(g)).map(([k,a])=>k==='contract'?`<button class="act" style="grid-column:1/-1;border-color:#5a2723" data-a="act" data-x="contract" ${g.ap<1?'disabled':''}><b style="color:#e08a82">The contract: ${esc(g.f.contract.name)}</b><span>${Math.max(0,g.f.contract.due-T(g))} week(s) left. Do this and you're made. Miss it and you're finished in this family.</span></button>`:`<button class="act" data-a="act" data-x="${k}" ${g.ap<1?'disabled':''}><b>${a.n}</b><span>${typeof a.d==='function'?a.d(g):a.d}</span></button>`).join('');
+  const actsAll=Object.entries(ACT).filter(([k,a])=>g.prison?a.prison:!a.prison&&a.ok(g));const actsShow=actsAll.length>9?actsAll.slice(0,8):actsAll,actsMore=actsAll.length>9?actsAll.slice(8):[];const acts=actsShow.map(([k,a])=>k==='contract'?`<button class="act" style="grid-column:1/-1;border-color:#5a2723" data-a="act" data-x="contract" ${g.ap<1?'disabled':''}><b style="color:#e08a82">The contract: ${esc(g.f.contract.name)}</b><span>${Math.max(0,g.f.contract.due-T(g))} week(s) left. Do this and you're made. Miss it and you're finished in this family.</span></button>`:`<button class="act" data-a="act" data-x="${k}" ${g.ap<1?'disabled':''}><b>${a.n}</b><span>${typeof a.d==='function'?a.d(g):a.d}</span></button>`).join('');
+  const actsMoreBtn=actsMore.length?`<button class="act more" data-a="moremoves" ${g.ap<1?'disabled':''}><b>More moves</b><span>${actsMore.length} more: ${esc(actsMore.slice(0,3).map(([k,a])=>a.n).join(', '))}…</span></button>`:'';
   const moves=[];if(!g.prison){if(fam(g)&&(g.rank===2||g.rank===3)&&g.npc.boss)moves.push(`<button class="btn red" data-a="big" data-x="coup">Make your move on the boss</button>`);
    if(fam(g)&&g.rank>=1&&g.rank<4)moves.push(`<button class="btn red" data-a="big" data-x="seize">Take over the family (${active(g).length}/${seizeNeed(g)} men)</button>`);
    if(fam(g)&&g.rank<4)moves.push(`<button class="btn" data-a="big" data-x="leave">Leave the family</button>`);
@@ -2252,9 +2262,9 @@ function vLife(g){const L=ledger(g,false);ensureStory(g);favRefresh(g);const sub
   <div class="muted small" style="margin-top:6px">${(g.gb??60)>=40?`Next good-time credit in ${52-((g.served||0)%52)} wk: about ${Math.round(8*(g.gb??60)/100)} weeks off.`:'Below 40, you earn no good-time credit.'}${g.gtEarned?` Earned so far: ${g.gtEarned} wk.`:''}</div>
   <div class="muted small" style="margin-top:4px">${g.appeal?`<b style="color:var(--gd)">Appeal pending</b> — ruling in about ${Math.max(1,g.appeal.due-T(g))} wk (≈${Math.round(g.appeal.p*100)}%).`:`Appeals used: ${g.appeals||0} of 3.`}</div></div>`:''}
   ${wireCard(g)}${(g.news||[]).length?`<button class="paper" data-a="go" data-x="life:story"><span class="pname">${PAPERS[g.city]||'The Daily Ledger'} · ${g.news[0].d}</span><b>${esc(g.news[0].h)}</b></button>`:''}
-  <div class="card adv"><div class="ekick">${fam(g)&&g.rank<4&&g.npc.sponsor?'The word from '+esc(g.npc.sponsor.first):'The word'}</div>${adv.map(i=>i.tab?`<button class="advi ${i.bad?'bad':''}" data-a="go" data-x="${i.tab}:${i.sub||''}"><span>${i.t}</span><i>›</i></button>`:`<div class="advi ${i.bad?'bad':''}"><span>${i.t}</span></div>`).join('')}</div>
-  ${!g.prison&&(g.favors||[]).length?`<div class="sec">Favors asked of you</div><div class="card" style="padding:2px 12px">${g.favors.map((fv,i)=>{const f=FAV.find(x=>x.k===fv.k);return f?`<button class="advi" data-a="fav" data-x="${i}"><span><b style="font-weight:600">${f.n}</b><br><small class="muted">${esc(fv.who)} · ≈${Math.round(odds(g.s[f.s[0]],g.s[f.s[1]],f.df)*100)}%</small></span><i>›</i></button>`:'';}).join('')}</div>`:''}
-  <div class="sec">Your moves · ${g.ap} of ${apMax(g)} left</div><div class="grid2">${acts}</div>
+  <div class="card adv"><div class="ekick" style="display:flex;justify-content:space-between"><span>${fam(g)&&g.rank<4&&g.npc.sponsor?'The word from '+esc(g.npc.sponsor.first):'The word'}</span>${adv.length>1?`<button data-a="advall" style="color:var(--gd);font-size:10px;letter-spacing:1.5px">${ADVALL?'Less':'+'+(adv.length-1)+' more'}</button>`:''}</div>${(ADVALL?adv:adv.slice(0,1)).map(i=>i.tab?`<button class="advi ${i.bad?'bad':''}" data-a="go" data-x="${i.tab}:${i.sub||''}"><span>${i.t}</span><i>›</i></button>`:`<div class="advi ${i.bad?'bad':''}"><span>${i.t}</span></div>`).join('')}</div>
+  ${!g.prison&&(g.favors||[]).length?`<button class="card favrow" data-a="favs"><span><b>Favors asked of you</b><small>${g.favors.length} people need something · ${esc(g.favors.map(fv=>(FAV.find(x=>x.k===fv.k)||{}).n).filter(Boolean).join(', '))}</small></span><i>›</i></button>`:''}
+  <div class="sec">Your moves · ${g.ap} of ${apMax(g)} left</div><div class="grid2 moves">${acts}${actsMoreBtn}</div>
   ${fam(g)&&g.rank<4&&!g.prison?`<div class="sec">Kick-up to the family</div><div class="seg">${[['honest','Honest'],['light','Light skim'],['heavy','Heavy skim']].map(([k,n])=>`<button data-a="trib" data-x="${k}" class="${g.tribute===k?'on':''}">${n}</button>`).join('')}</div>`:''}
   ${moves.length?`<div class="sec">Big moves</div><div class="row" style="flex-wrap:wrap;gap:6px">${moves.join('')}</div>${foundReq}`:''}`;}
  if(sub==='you'){
@@ -2478,7 +2488,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'tab':TAB=x;render();toTop();return;
  case'sub':{const[t,k]=x.split(':');SUB[t]=k;SHOPALL=false;render();toTop();return;}
  case'go':{const[t,k]=x.split(':');TAB=t;if(k)SUB[t]=k;render();toTop();return;}
- case'goal':return claimGoal(x);case'bj':return bjAct(x);case'fav':return favOpen(x);case'story':return tellStory();
+ case'goal':return claimGoal(x);case'bj':return bjAct(x);case'fav':return favOpen(x);case'favs':{const g=G;return menu('Favors Asked of You','People in the neighborhood come to you. Helping builds respect.',(g.favors||[]).map((fv,i)=>{const f=FAV.find(x=>x.k===fv.k);return f?{t:f.n,s:`${fv.who} · ≈${Math.round(odds(g.s[f.s[0]],g.s[f.s[1]],f.df)*100)}%`,f:()=>{setTimeout(()=>favOpen(i),0);return null;}}:null;}).filter(Boolean));}case'advall':ADVALL=!ADVALL;return render();case'moremoves':{const g=G;const L=Object.entries(ACT).filter(([k,a])=>g.prison?a.prison:!a.prison&&a.ok(g)).slice(8);return menu('More Moves',`${g.ap} of ${apMax(g)} moves left this week.`,L.map(([k,a])=>({t:a.n,s:typeof a.d==='function'?a.d(g):a.d,f:()=>{setTimeout(()=>doAct(k),0);return null;}})));}case'story':return tellStory();
  case'crewopen':CREWOPEN=CREWOPEN===+x?null:+x;render();return;case'rkopen':RKOPEN=!RKOPEN;render();return;case'shopall':SHOPALL=true;render();return;case'jobgrp':return jobMenu(G,x);
  case'endWeek':return endWeek();
  case'act':return doAct(x);
