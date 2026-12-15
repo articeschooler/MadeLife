@@ -751,6 +751,7 @@ function showEnding(){const g=G;$('#hdr').classList.add('hidden');$('#dock').cla
  ${(()=>{const h=heirOf(g);if(g.ending.k==='rat')return'';return h?`<button class="btn gold" style="width:100%;padding:14px;margin-top:10px" data-a="heir"><b>Continue as ${esc(h.first)} ${esc(g.last)}</b><br><span class="small" style="font-weight:400">Your son, ${h.age}. He inherits what the feds don't take, your turf, your crew and your enemies.</span></button>`:g.kids.some(k=>k.sex==='m')?`<div class="card muted small" style="margin-top:10px">Your son is too young to take over. The family passes to strangers.</div>`:'';})()}
  <button class="btn" id="lbpost" style="width:100%;margin-top:10px" data-a="lbpost" ${g.f.posted?'disabled':''}>${g.f.posted?'Posted ✓':'Post to the world leaderboard'}</button>
  <div class="muted small" style="text-align:center;margin-top:6px">Saved to your Hall of Fame.</div>
+ <a class="btn" href="https://madelifesim.com/discord" target="_blank" rel="noopener" style="display:block;width:100%;margin-top:10px;text-align:center;text-decoration:none;box-sizing:border-box;color:inherit">Share your story on the Discord</a>
  <div class="sec">Last pages of the chronicle</div><div class="card log">${g.log.slice(0,12).map(l=>`<p><b>${l.y}</b>${l.t}</p>`).join('')}</div>
  <button class="btn ${heirOf(g)&&g.ending.k!=='rat'?'':'gold'}" style="width:100%;padding:14px;margin-top:10px" data-a="title">Begin a new life</button></div>`;toTop();}
 
@@ -2427,6 +2428,7 @@ function renderTitle(){$('#hdr').classList.add('hidden');$('#dock').classList.ad
   ${sv?`<button class="tbtn gold" data-a="cont"><b>Continue</b><span>${esc(sv.first+' '+sv.last)} · age ${sv.age}${sv.famName?' · '+esc(sv.famName.replace(/^the /,'The ')):''}</span></button>`:''}
   <button class="tbtn ${sv?'':'gold'}" data-a="setup"><b>Begin a new life</b><span>Choose your city, your blood, your start</span></button>
   <button class="tbtn" data-a="hof"><b>Hall of Fame</b><span>${HOF().lives.length} lives · ${achCount()} achievements · world leaderboard</span></button>
+  <a class="tbtn" href="https://madelifesim.com/discord" target="_blank" rel="noopener" style="display:block;text-decoration:none;text-align:center;color:#ece3cf"><b>Join the Discord</b><span>Leaderboard contests, tips and updates</span></a>
   <button class="tlink" data-a="import">Load from a save code</button>
   <div class="omerta">Omertà · For mature players</div>
  </div></div>`;}

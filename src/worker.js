@@ -1,4 +1,5 @@
 // Made — world leaderboard API. Everything else is served from static assets.
+const DISCORD = 'https://discord.gg/mtnXyDs4P';
 const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const clean = (v, n) => String(v ?? '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, n);
 const num = (v, lo, hi, d = Math.max(lo, 0)) => { const x = Math.round(Number(v)); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d; };
@@ -6,6 +7,7 @@ const num = (v, lo, hi, d = Math.max(lo, 0)) => { const x = Math.round(Number(v)
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname === '/discord' || url.pathname === '/discord/') return Response.redirect(DISCORD, 302);
     if (url.pathname !== '/api/scores') return env.ASSETS.fetch(req);
     if (req.method === 'GET') return J((await env.SCORES.get('top', 'json')) || []);
     if (req.method !== 'POST') return J({ error: 'method' }, 405);
