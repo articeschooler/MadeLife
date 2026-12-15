@@ -114,6 +114,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .logo{font-family:var(--serif);font-weight:900;font-size:84px;letter-spacing:6px;line-height:.9;color:var(--tx)}
 .logo em{font-style:italic;font-weight:500;color:var(--gd);font-size:18px;letter-spacing:3px;display:block;margin-top:10px}
 .tagline{color:var(--mu);max-width:420px;margin:16px 0 26px;font-size:14px}
+.setup2{padding:30px 2px 40px;max-width:520px;margin:0 auto}
+.scard{background:var(--p);border:1px solid var(--ln);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.snm{display:flex;gap:0;border-bottom:1px solid var(--ln)}.snm:last-child{border-bottom:0}
+.snm input{flex:1;min-width:0;border:0;border-radius:0;background:transparent;padding:14px;font-size:15px;color:var(--tx)}.snm input+input{border-left:1px solid var(--ln)}.snm input:focus{outline:none;background:rgba(255,255,255,.03)}
+.sdice{border:0;border-left:1px solid var(--ln);background:transparent;color:var(--gd);padding:0 16px;font-size:13px;font-weight:600}
+.srow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--ln);padding:14px;color:var(--tx);min-height:64px}.srow:last-child{border-bottom:0}.srow:active{background:rgba(255,255,255,.04)}
+.srow .sl{width:96px;flex:none;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mu)}
+.srow .sv{flex:1;min-width:0}.srow .sv b{display:block;font-size:15px;font-weight:600}.srow .sv i{display:block;font-style:normal;font-size:12px;color:var(--mu);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .sc{color:var(--gd);font-size:22px;line-height:1}
+.snote{font-size:12.5px;color:var(--mu);line-height:1.5;padding:0 4px}
 .opt{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .opt button{text-align:left;padding:11px;border:1px solid var(--ln);border-radius:7px;background:var(--p)}
 .opt button b{display:block;font-size:13.5px}
@@ -2435,19 +2445,21 @@ function renderTitle(){$('#hdr').classList.add('hidden');$('#dock').classList.ad
   <div class="omerta">Omertà · For mature players</div>
  </div></div>`;}
 
-function renderSetup(){const s=SETUP;const H=HER[s.her];
- const opt=(key,obj)=>`<div class="opt">${Object.entries(obj).map(([k,v])=>v.need&&achCount()<v.need?`<button disabled><b>🔒 ${v.n}</b><span>Unlocks at ${v.need} achievements (you have ${achCount()}).</span></button>`:`<button data-a="pick" data-x="${key}:${k}" class="${s[key]===k?'on':''}"><b>${v.n}${v.need?' <span class="tag g">unlocked</span>':''}</b><span>${v.d}</span></button>`).join('')}</div>`;
- $('#view').innerHTML=`<div style="padding:30px 2px 40px"><div class="ekick">New life</div><div class="etitle" style="font-size:30px">Who are you?</div>
- <div class="sec">Name</div><div class="grid2"><input type="text" id="fn" value="${esc(s.first)}" placeholder="First"><input type="text" id="ln" value="${esc(s.last)}" placeholder="Last"></div>
- <div class="row" style="margin-top:8px"><input type="text" id="nk" value="${esc(s.nick)}" placeholder="Nickname (optional)"><button class="btn" data-a="rname">Random</button></div>
- <div class="sec">City</div>${opt('city',CITIES)}
- <div class="sec">Heritage</div>${opt('her',HER)}
- <div class="sec">Background</div>${opt('bg',BGS)}
- <div class="sec">The organization</div>${opt('model',{trad:{n:'Traditional Cosa Nostra',d:'Made men, omertà, no drugs (officially). Italian blood only. Unions & construction pay more.'},modern:{n:'Modern Syndicate',d:'Open membership, flexible rules, drugs and cyber-fraud pay more. Federal tech catches more.'}})}
- <div class="sec">Starting position</div>${opt('start',{young:{n:'Street Kid at 16',d:'No crew, no money, no name. Hustle, find associates, and found a family of your own.'},family:{n:'Family Associate at 21',d:'Under a sponsor. Climb the ladder: soldier, capo, underboss, boss.'},indie:{n:'Independent Crew at 21',d:'Two guys and one neighborhood. Answer to nobody.'}})}
- ${s.start==='young'?`<div class="note">You'll start with nothing. A family may notice you and offer to take you on — or you can build your own and name it.</div>`:''}${s.model==='trad'&&s.her!=='italian'&&s.start==='family'?`<div class="note">A traditional family will let you earn with them — but will never make you. You'll be able to break away when you're ready.</div>`:''}
- <button class="btn gold" style="width:100%;padding:15px;margin-top:22px;font-size:14px" data-a="start">Step into the life</button>
- <button class="btn" style="width:100%;margin-top:8px" data-a="title">Back</button></div>`;toTop();}
+const MODELS={trad:{n:'Traditional Cosa Nostra',d:'Made men, omertà, no drugs (officially). Italian blood only. Unions and construction pay more.'},modern:{n:'Modern Syndicate',d:'Open membership, flexible rules. Drugs and cyber-fraud pay more. Federal tech catches more.'}};
+const STARTS={young:{n:'Street Kid at 16',d:'No crew, no money, no name. Hustle, find associates and found a family of your own.'},family:{n:'Family Associate at 21',d:'Under a sponsor. Climb the ladder: soldier, capo, underboss, boss.'},indie:{n:'Independent Crew at 21',d:'Two guys and one neighborhood. Answer to nobody.'}};
+const SETF=[['city','City',CITIES,'Where you come up'],['her','Heritage',HER,'Your blood'],['bg','Background',BGS,'How you grew up'],['model','The organization',MODELS,'How the life works'],['start','Starting position',STARTS,'Where your story begins']];
+function renderSetup(){const s=SETUP;
+ const row=([k,label,obj])=>{const v=obj[s[k]]||{};return`<button class="srow" data-a="spick" data-x="${k}"><span class="sl">${label}</span><span class="sv"><b>${esc(v.n||'')}</b><i>${esc(v.d||'')}</i></span><span class="sc">›</span></button>`;};
+ const note=s.start==='young'?`You'll start with nothing. A family may notice you, or you can build your own and name it.`:s.model==='trad'&&s.her!=='italian'&&s.start==='family'?`A traditional family will let you earn with them, but will never make you. You can break away when you're ready.`:'';
+ $('#view').innerHTML=`<div class="setup2"><div class="ekick">New life</div><div class="etitle" style="font-size:32px;margin-bottom:18px">Who are you?</div>
+ <div class="scard"><div class="snm"><input type="text" id="fn" value="${esc(s.first)}" placeholder="First name" aria-label="First name"><input type="text" id="ln" value="${esc(s.last)}" placeholder="Last name" aria-label="Last name"></div>
+ <div class="snm"><input type="text" id="nk" value="${esc(s.nick)}" placeholder="Nickname (optional)" aria-label="Nickname"><button class="sdice" data-a="rname" aria-label="Random name">Random</button></div></div>
+ <div class="scard">${SETF.map(row).join('')}</div>
+ ${note?`<div class="snote">${note}</div>`:''}
+ <button class="btn gold" style="width:100%;padding:16px;margin-top:18px;font-size:14px;letter-spacing:2px;text-transform:uppercase" data-a="start">Step into the life</button>
+ <button class="tlink" style="margin-top:10px" data-a="title">Back</button></div>`;toTop();}
+function setupPick(k){syncSetup();const f=SETF.find(x=>x[0]===k);if(!f)return;const[,label,obj,sub]=f;const n=achCount();
+ openEvent({title:label,kick:'New life',text:sub,ch:[...Object.entries(obj).map(([key,v])=>({t:`${SETUP[k]===key?'✓ ':''}${v.n}`,s:v.d,req:()=>!(v.need&&n<v.need),why:`🔒 Unlocks at ${v.need} achievements (you have ${n})`,f:()=>{SETUP[k]=key;if(k==='her'&&!$('#fn').value)randName();closeModal();renderSetup();return'NOOP';}})),{t:'Cancel',f:()=>{closeModal();return'NOOP';}}]});}
 function syncSetup(){const f=$('#fn'),l=$('#ln'),n=$('#nk');if(f){SETUP.first=f.value.trim();SETUP.last=l.value.trim();SETUP.nick=n.value.trim();}}
 function randName(){const p=person(SETUP.her);SETUP.first=p.first;SETUP.last=p.last;SETUP.nick='';}
 
@@ -2488,7 +2500,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'title':G=null;return renderTitle();
  case'cont':G=loadSave();if(!G.home)G.home=G.city;ensureStory(G);TAB='life';SUB.life='week';SEL=null;return render();
  case'setup':SETUP={first:'',last:'',nick:'',city:'newyork',her:'italian',bg:'street',model:'trad',start:'family'};randName();return renderSetup();
- case'pick':{syncSetup();const[k,v]=x.split(':');SETUP[k]=v;return renderSetup();}
+ case'pick':{syncSetup();const[k,v]=x.split(':');SETUP[k]=v;return renderSetup();}case'spick':return setupPick(x);
  case'rname':syncSetup();randName();return renderSetup();
  case'start':{syncSetup();if(!SETUP.first||!SETUP.last)randName();newGame(SETUP);ensureStory(G);TAB='life';SUB.life='week';SEL=null;save();render();toTop();
   const st=SETUP.start;
