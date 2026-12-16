@@ -278,6 +278,8 @@ body:has(.title2) #rain{display:none}
  .title2 .tblock{margin-top:0!important;padding:40px 20px 40px 0}
  .end,.setup2{max-width:620px;margin-left:auto;margin-right:auto}
 }
+#ver{position:fixed;left:0;right:0;text-align:center;bottom:calc(env(safe-area-inset-bottom) * .55);z-index:7;font-size:8.5px;line-height:10px;letter-spacing:.8px;color:#4f4a42;pointer-events:none;font-family:var(--mono,monospace)}
+body:has(.title2) #ver,body:has(.end) #ver,body:has(.setup2) #ver{display:none}
 </style>
 </head>
 <body>
@@ -288,7 +290,7 @@ body:has(.title2) #rain{display:none}
 </div>
 <div id="dock" class="hidden"><div class="in"><button id="endy" data-a="endWeek">End Week</button><nav id="tabs"></nav></div></div>
 <div id="modal" class="hidden"><div class="box" id="mbox"></div></div>
-<div id="toast"></div>
+<div id="ver"></div><div id="toast"></div>
 <script>
 'use strict';
 /* ================= UTIL ================= */
@@ -1955,6 +1957,7 @@ function finishWeek(){const g=G;if(g.ending)return showEnding();
 function save(){try{localStorage.setItem('made_save',JSON.stringify(G))}catch(e){}}
 function loadSave(){try{const s=localStorage.getItem('made_save');if(!s)return null;const g=JSON.parse(s);return g&&g.v===4?g:null;}catch(e){return null}}
 
+const VERSION='1.0.0';
 /* ================= SOUND ================= */
 /* Everything is synthesized: a slow Sicilian-style minor waltz (mandolin tremolo, low strings, upright bass)
    through a room reverb, and soft, low sound effects (bills riffling, a gunshot with a tail, a string swell). */
@@ -2002,6 +2005,7 @@ async function setMusic(on){SND.music=on;try{localStorage.setItem('made_music',o
 function setSfx(on){SND.on=on;try{localStorage.setItem('made_sfx',on?'1':'0')}catch(e){}if(on)sfx('cash');}
 document.addEventListener('pointerdown',function once(){actx();if(SND.music)setMusic(true);document.removeEventListener('pointerdown',once);},{once:true});
 
+try{document.getElementById('ver').textContent='v'+VERSION;}catch(e){}
 /* ================= PLAYER COUNT (anonymous; only on the live site) ================= */
 (function(){if(!/madelifesim\.com$|workers\.dev$/.test(location.hostname))return;let sid;try{sid=localStorage.getItem('made_sid');if(!sid){sid=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');localStorage.setItem('made_sid',sid);}}catch(e){return;}
  const ping=()=>{if(document.visibilityState!=='visible')return;fetch('/api/hb',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sid}),keepalive:true}).catch(()=>{});};
@@ -2494,7 +2498,7 @@ function renderTitle(){$('#hdr').classList.add('hidden');$('#dock').classList.ad
   <a class="tbtn" href="https://madelifesim.com/coffee" target="_blank" rel="noopener" style="display:block;text-decoration:none;text-align:center;color:#ece3cf"><b>☕ Keep Made ad-free</b><span>Free forever, thanks to players like you</span></a>
   <a class="tbtn" href="https://madelifesim.com/discord" target="_blank" rel="noopener" style="display:block;text-decoration:none;text-align:center;color:#ece3cf"><b>Join the Discord</b><span>Leaderboard contests, tips and updates</span></a>
   <button class="tlink" data-a="import">Load from a save code</button>
-  <div class="omerta">Omertà · For mature players</div>
+  <div class="omerta">Omertà · For mature players · v${VERSION}</div>
  </div></div>`;}
 
 const MODELS={trad:{n:'Traditional Cosa Nostra',d:'Made men, omertà, no drugs (officially). Italian blood only. Unions and construction pay more.'},modern:{n:'Modern Syndicate',d:'Open membership, flexible rules. Drugs and cyber-fraud pay more. Federal tech catches more.'}};
@@ -2545,7 +2549,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'ppl':{const[k,v]=x.split(':');return people(k,v);}
  case'mist':return people('mist',x);
  case'buy':{const[k,t]=x.split(':');return buyLife(k,+t);}
- case'gun':return buyGun(x);case'wire':return wireAct(x);case'heir':return inherit();case'lbpost':return lbPost();case'hof':return renderHOF();case'sndm':return menu('Sound','Music is a slow Italian mob theme on loop. Sound effects play for cash, gunfire, wins and losses.',[{t:`Music: ${SND.music?'on':'off'}`,s:SND.music?'Tap to turn off':'Tap to turn on',f:()=>{setMusic(!SND.music);render();return null;}},{t:`Sound effects: ${SND.on?'on':'off'}`,s:SND.on?'Tap to turn off':'Tap to turn on',f:()=>{setSfx(!SND.on);render();return null;}}]);case'fort':return buyFort(x);case'pt':return partnerAct(x);case'bz':return bizAct(x);case'bzbuy':return bizBuy(x);case'bzall':BIZALL=true;render();return;case'city':return goCity(x);case'expand':return expandMenu();case'heat':return heatOp(x);case'inv':return lawOp(x);case'save':save();toast('Saved.',true);return;case'export':return exportModal();case'import':return importModal();case'loadcode':return loadCode();case'copysave':{const t=$('#savecode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Copied.',true),()=>{t.select();toast('Select all and copy it manually.');});}catch(e){t.select();toast('Select all and copy it manually.');}return;}case'closerk':{const[id,k]=x.split(':');return closeRacket(+id,k);}case'op':return buyOp(x);case'emp':return buyEmp(x);
+ case'gun':return buyGun(x);case'wire':return wireAct(x);case'heir':return inherit();case'lbpost':return lbPost();case'hof':return renderHOF();case'sndm':return menu('Sound',`Music is a slow Italian mob theme on loop. Sound effects play for cash, gunfire, wins and losses. Made v${VERSION}.`,[{t:`Music: ${SND.music?'on':'off'}`,s:SND.music?'Tap to turn off':'Tap to turn on',f:()=>{setMusic(!SND.music);render();return null;}},{t:`Sound effects: ${SND.on?'on':'off'}`,s:SND.on?'Tap to turn off':'Tap to turn on',f:()=>{setSfx(!SND.on);render();return null;}}]);case'fort':return buyFort(x);case'pt':return partnerAct(x);case'bz':return bizAct(x);case'bzbuy':return bizBuy(x);case'bzall':BIZALL=true;render();return;case'city':return goCity(x);case'expand':return expandMenu();case'heat':return heatOp(x);case'inv':return lawOp(x);case'save':save();toast('Saved.',true);return;case'export':return exportModal();case'import':return importModal();case'loadcode':return loadCode();case'copysave':{const t=$('#savecode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Copied.',true),()=>{t.select();toast('Select all and copy it manually.');});}catch(e){t.select();toast('Select all and copy it manually.');}return;}case'closerk':{const[id,k]=x.split(':');return closeRacket(+id,k);}case'op':return buyOp(x);case'emp':return buyEmp(x);
  case'found':return found();
  case'charity':return charity();case'vac':return vacation();case'launder':return launder();
  case'big':return bigMove(x);
