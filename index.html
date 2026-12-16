@@ -29,6 +29,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .moves .act b{font-size:12.5px;line-height:1.2}
 .moves .act span{font-size:10.5px;-webkit-line-clamp:2;line-height:1.3}
 @media(max-width:350px){.grid2.moves{grid-template-columns:1fr 1fr}}
+
 .paper{padding:7px 12px!important;margin-bottom:8px!important}.paper b{font-size:14px!important;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 
 #hdr{position:sticky;top:0;z-index:5;background:#0a0b0d;border-bottom:1px solid var(--ln);padding:12px 16px 10px}
@@ -263,6 +264,20 @@ body:has(.title2) #rain{display:none}
 #tabs button{font-size:9.8px;letter-spacing:.5px;padding:10px 0}
 .bz{padding:10px 12px}.bz .row b{font-size:14px}.bzc{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}.bzc .btn{padding:6px 2px;font-size:11px}
 .lv{color:var(--gd);letter-spacing:1px;font-size:11px}
+@media(min-width:1100px){
+ #app,#dock .in{max-width:1120px}
+ #app{padding-left:24px;padding-right:24px}
+ .wk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:22px;align-items:start}
+ .wk>*{grid-column:1}.wk>.wkr{grid-column:2;grid-row:1/span 40}
+ .wk>.wkr>.sec:first-child{margin-top:0}
+ .grid2.moves .act{min-height:72px;padding:11px 12px}.grid2.moves .act b{font-size:14px}.grid2.moves .act span{font-size:11.5px}
+ #view>.seg,#view>.subseg{max-width:none}
+ #app:has(.title2){max-width:1240px}
+ .title2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;min-height:100vh;min-height:100dvh;gap:24px;margin:0}
+ .title2 .scene{width:100%!important;height:auto;aspect-ratio:400/520!important;max-height:92vh;margin:0!important}
+ .title2 .tblock{margin-top:0!important;padding:40px 20px 40px 0}
+ .end,.setup2{max-width:620px;margin-left:auto;margin-right:auto}
+}
 </style>
 </head>
 <body>
@@ -2280,16 +2295,16 @@ function vLife(g){const L=ledger(g,false);ensureStory(g);favRefresh(g);const sub
    if(g.age>=50)moves.push(`<button class="btn gold" data-a="big" data-x="retire">Walk away</button>`);}
   const foundReq=!fam(g)&&!g.famName?`<div class="muted small" style="margin-top:6px">Needs age 18 (${g.age}), respect 35 (${Math.round(g.s.respect)}), $50K (${money(cash(g))}), 3 associates (${active(g).length}).</div>`:'';
   const adv=advice(g);
-  h+=`${g.prison?`<div class="card" style="border-color:#5a2723"><div class="ekick" style="color:#e08a82">Federal Correctional Institution</div><div class="serif" style="font-size:18px;margin:2px 0">${g.prison>=52?Math.floor(g.prison/52)+' yr ':''}${g.prison%52?g.prison%52+' wk ':''}left</div><div class="muted small">Your rackets earn half. Your crew drifts. Rivals circle your territory.</div>
+  h+=`<div class="wk">${g.prison?`<div class="card" style="border-color:#5a2723"><div class="ekick" style="color:#e08a82">Federal Correctional Institution</div><div class="serif" style="font-size:18px;margin:2px 0">${g.prison>=52?Math.floor(g.prison/52)+' yr ':''}${g.prison%52?g.prison%52+' wk ':''}left</div><div class="muted small">Your rackets earn half. Your crew drifts. Rivals circle your territory.</div>
   <div style="margin-top:10px">${st2('Good behavior',g.gb??60,(g.gb??60)>=60?'var(--gn)':(g.gb??60)>=40?'#d7b57a':'var(--rd)')}</div>
   <div class="muted small" style="margin-top:6px">${(g.gb??60)>=40?`Next good-time credit in ${52-((g.served||0)%52)} wk: about ${Math.round(8*(g.gb??60)/100)} weeks off.`:'Below 40, you earn no good-time credit.'}${g.gtEarned?` Earned so far: ${g.gtEarned} wk.`:''}</div>
   <div class="muted small" style="margin-top:4px">${g.appeal?`<b style="color:var(--gd)">Appeal pending</b> — ruling in about ${Math.max(1,g.appeal.due-T(g))} wk (≈${Math.round(g.appeal.p*100)}%).`:`Appeals used: ${g.appeals||0} of 3.`}</div></div>`:''}
   ${wireCard(g)}${(g.news||[]).length?`<button class="paper" data-a="go" data-x="life:story"><span class="pname">${PAPERS[g.city]||'The Daily Ledger'} · ${g.news[0].d}</span><b>${esc(g.news[0].h)}</b></button>`:''}
   <div class="card adv"><div class="ekick" style="display:flex;justify-content:space-between"><span>${fam(g)&&g.rank<4&&g.npc.sponsor?'The word from '+esc(g.npc.sponsor.first):'The word'}</span>${adv.length>1?`<button data-a="advall" style="color:var(--gd);font-size:10px;letter-spacing:1.5px">${ADVALL?'Less':'+'+(adv.length-1)+' more'}</button>`:''}</div>${(ADVALL?adv:adv.slice(0,1)).map(i=>i.tab?`<button class="advi ${i.bad?'bad':''}" data-a="go" data-x="${i.tab}:${i.sub||''}"><span>${i.t}</span><i>›</i></button>`:`<div class="advi ${i.bad?'bad':''}"><span>${i.t}</span></div>`).join('')}</div>
   ${!g.prison&&(g.favors||[]).length?`<button class="card favrow" data-a="favs"><span><b>Favors asked of you</b><small>${g.favors.length} people need something · ${esc(g.favors.map(fv=>(FAV.find(x=>x.k===fv.k)||{}).n).filter(Boolean).join(', '))}</small></span><i>›</i></button>`:''}
-  <div class="sec">Your moves · ${g.ap} of ${apMax(g)} left</div><div class="grid2 moves">${acts}${actsMoreBtn}</div>
+  <div class="wkr"><div class="sec">Your moves · ${g.ap} of ${apMax(g)} left</div><div class="grid2 moves">${acts}${actsMoreBtn}</div></div>
   ${fam(g)&&g.rank<4&&!g.prison?`<div class="sec">Kick-up to the family</div><div class="seg">${[['honest','Honest'],['light','Light skim'],['heavy','Heavy skim']].map(([k,n])=>`<button data-a="trib" data-x="${k}" class="${g.tribute===k?'on':''}">${n}</button>`).join('')}</div>`:''}
-  ${moves.length?`<div class="sec">Big moves</div><div class="row" style="flex-wrap:wrap;gap:6px">${moves.join('')}</div>${foundReq}`:''}`;}
+  ${moves.length?`<div class="sec">Big moves</div><div class="row" style="flex-wrap:wrap;gap:6px">${moves.join('')}</div>${foundReq}`:''}</div>`;}
  if(sub==='you'){
   const stats=STATK.map(k=>st2(LBL[k],g.s[k],k==='heat'?'var(--rd)':k==='health'?'var(--gn)':null)).join('');
   const done=GOALS.filter(x=>g.goals[x.k]).length;const ready=GOALS.filter(x=>!g.goals[x.k]&&x.ok(g));const nextUp=GOALS.filter(x=>!g.goals[x.k]&&!x.ok(g)).slice(0,3);
