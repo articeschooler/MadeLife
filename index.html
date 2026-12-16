@@ -280,6 +280,10 @@ body:has(.title2) #rain{display:none}
 }
 #ver{position:fixed;left:0;right:0;text-align:center;bottom:calc(env(safe-area-inset-bottom) * .55);z-index:7;font-size:8.5px;line-height:10px;letter-spacing:.8px;color:#4f4a42;pointer-events:none;font-family:var(--mono,monospace)}
 body:has(.title2) #ver,body:has(.end) #ver,body:has(.setup2) #ver{display:none}
+#ff{flex:none;min-width:58px;padding:0 12px;border:1px solid var(--gd);border-radius:6px;background:var(--p);color:var(--gd);font-weight:700;font-size:15px;letter-spacing:.5px}#ff.on{background:#3a2a12;color:#f0d9a6}
+.tut{border-color:#6b5427;background:linear-gradient(#1b1912,#141310)}.tutt{font-family:var(--serif);font-size:18px;margin-top:4px}.tutx{color:var(--mu);font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:4px}
+.tutbar{display:flex;gap:4px;margin-bottom:10px}.tutbar i{flex:1;height:3px;border-radius:2px;background:#2b2a26}.tutbar i.d{background:var(--gd)}.tutbar i.c{background:#8a7546}
+#endy.pulse{animation:pulse .6s ease-in-out 4}@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(201,163,91,.45)}}
 </style>
 </head>
 <body>
@@ -288,7 +292,7 @@ body:has(.title2) #ver,body:has(.end) #ver,body:has(.setup2) #ver{display:none}
   <header id="hdr" class="hidden"></header>
   <main id="view"></main>
 </div>
-<div id="dock" class="hidden"><div class="in"><button id="endy" data-a="endWeek">End Week</button><nav id="tabs"></nav></div></div>
+<div id="dock" class="hidden"><div class="in"><div class="endrow"><button id="endy" data-a="endWeek">End Week</button><button id="ff" class="hidden" data-a="ff" aria-label="Play four weeks">4×</button></div><nav id="tabs"></nav></div></div>
 <div id="modal" class="hidden"><div class="box" id="mbox"></div></div>
 <div id="ver"></div><div id="toast"></div>
 <script>
@@ -573,7 +577,7 @@ Object.assign(EMP,{
  airline:{late:1,n:'An airline',c:500000000,i:35000000,l:20000000,resp:15,d:'Your planes, your cargo holds, your schedule.'},
  commission:{late:1,n:'Boss of all bosses',c:1000000000,resp:25,d:'A seat at the head of every table in America. Every rival family\'s hostility drops by 40, and their resentment of your size stops growing.'}
 });
-for(const k in EMP){const e=EMP[k];if(e.i)e.i=Math.round(Math.max(e.i*3,e.c*.25));}
+for(const k in EMP){const e=EMP[k];if(e.i)e.i=Math.round(Math.max(e.i*2.5,e.c*.18));}
 for(const k in RK){const r=RK[k];if(r.c>=400000)r.i=Math.round(r.i*2);}
 for(const k in VEN){VEN[k].i=Math.round(VEN[k].i*2);}
 LS.collect={n:'Collection',t:[['Nothing worth stealing',0],['Classic Mustang & a Rolex drawer',150000],['A garage of Ferraris',3000000],['Hypercars and a private museum',25000000],['Fabergé eggs and a Picasso',90000000]]};
@@ -589,10 +593,10 @@ Object.assign(EMP,{
 Object.assign(EMP,{
  cia:{late:1,n:'A friend at the CIA',c:900000000,u:60000000,pol:10,d:'A deputy director who owes you. National-security letters make federal files disappear. The case shrinks every week.'},
  scotus:{late:1,n:'A Supreme Court justice',c:1200000000,u:25000000,pol:20,resp:8,d:'Lifetime appointment, lifetime gratitude. If you\'re ever indicted, your odds at trial jump a lot.'},
- oil:{late:1,n:'Oil fields in West Texas',c:1500000000,i:375000000,l:150000000,resp:15,d:'Pumpjacks to the horizon. Oil money is the cleanest money there is.'},
+ oil:{late:1,n:'Oil fields in West Texas',c:1500000000,i:270000000,l:150000000,resp:15,d:'Pumpjacks to the horizon. Oil money is the cleanest money there is.'},
  president:{late:1,need:'whitehouse',n:'The President on your payroll',c:2000000000,u:150000000,pol:60,resp:30,d:'The most powerful man in the world takes your calls. The federal case barely grows, you can buy a presidential pardon, and running from an indictment gets far easier. He costs $150M a year, he has to win re-election every four years, and you need Access to the White House first.'},
- wallst:{late:1,n:'A Wall Street bank',c:3000000000,i:750000000,l:1000000000,pol:25,resp:20,d:'Launders a billion a year through trading desks nobody understands.'},
- olympics:{late:1,n:'Bring the Olympics to your city',c:5000000000,i:1250000000,h:8,pol:30,resp:40,d:'Stadiums, villages, highways: every concrete pour and every contract runs through you.'},
+ wallst:{late:1,n:'A Wall Street bank',c:3000000000,i:540000000,l:1000000000,pol:25,resp:20,d:'Launders a billion a year through trading desks nobody understands.'},
+ olympics:{late:1,n:'Bring the Olympics to your city',c:5000000000,i:900000000,h:8,pol:30,resp:40,d:'Stadiums, villages, highways: every concrete pour and every contract runs through you.'},
  nation:{late:1,n:'Your own island nation',c:10000000000,u:200000000,resp:50,d:'A flag, a seat at the UN and no extradition treaty. If you\'re ever indicted, running always works.'}
 });
 const STATK=['respect','fear','loyalty','street','business','charisma','violence','discretion','heat','health'];
@@ -687,7 +691,7 @@ function newGame(o){
   mother:{rel:75,alive:true,age:R(41,47)+(young?0:5)},friend:{...person(o.her),rel:65}};
  if(!fam(g))breakAway(true,young);
  if(o.bg==='dynasty')for(let i=0;i<3;i++){const c=mkCrew();c.sk=clamp(c.sk+2,1,10);c.loy=75;g.crew.push(c);}
- g.lifeId=Date.now()+'';
+ g.lifeId=Date.now()+'';if(!HOF().lives.length&&!(g.gen>1))g.tut={t0:T(g)};
  log(young?`Sixteen years old in ${C.n}, with three hundred dollars and nobody's protection.`:`Born ${o.first} ${o.last}. Twenty-one years old in ${C.n}, and hungry.`);
  if(fam(g))log(`${full(g.npc.sponsor)} takes you on as an associate of ${C.fam}.`);
  return g;}
@@ -707,8 +711,8 @@ function mkCrew(){const g=G;const her=trad(g)&&fam(g)&&chance(.7)?'italian':pick
  return{id:G.uid++,...p,her,nick:chance(.45)?pick(NICKS):'',role,sk,loy:R(40,70),gr,pay,sign:kid?sk*600:sk*2500,st:'a',out:0,rat:false,yrs:0};}
 
 /* ================= LEDGER (annual rates) ================= */
-function netBonus(g){let cities=0,tot=0,deep=0;for(const [ck,dist] of cityList(g)){const n=dist.filter(d=>d.own==='you').reduce((a,d)=>a+d.rk.length,0);tot+=n;if(n>=3)cities++;if(n>=10)deep+=.15;if(n>=20)deep+=.25;}
- const b=cities>1?(cities-1)*.35+deep+(tot>=30?.25:0)+(tot>=60?.5:0):0;return{cities,tot,b:Math.min(b,3)};}
+function netBonus(g){let cities=0,tot=0,deep=0;for(const [ck,dist] of cityList(g)){const n=dist.filter(d=>d.own==='you').reduce((a,d)=>a+d.rk.length,0);tot+=n;if(n>=3)cities++;if(n>=10)deep+=.1;if(n>=20)deep+=.15;}
+ const b=cities>1?(cities-1)*.25+deep+(tot>=30?.15:0)+(tot>=60?.3:0):0;return{cities,tot,b:Math.min(b,1.5)};}
 function ledger(g,roll){
  const v=()=>roll?(0.85+Math.random()*0.3):1;const eb=empireBonus(g);
  let rk=0,heat=0,laund=0,sec=0;
@@ -1535,9 +1539,9 @@ Object.assign(BIZ,{
  airport:{n:'Airport concessions & cargo',c:400000000,i:110000000,cap:250000000,d:'Every shop, every bar and every cargo bay at the airport.'}
 });
 const bizHas=(g,p)=>(g&&g.biz||[]).filter(b=>BIZ[b.k].perk===p);
-const bizSyn=g=>1+Math.min(.5,.04*Math.max(0,bizList(g).length-1));
-const bizFr=b=>1+(b.fr||0)*.6;
-const frCost=b=>Math.round(BIZ[b.k].c*4*(1+(b.fr||0)*.5));
+const bizSyn=g=>1+Math.min(.3,.025*Math.max(0,bizList(g).length-1));
+const bizFr=b=>1+(b.fr||0)*.35;
+const frCost=b=>Math.round(BIZ[b.k].c*4*(1+(b.fr||0)*.8));
 const BLV=[1,1.8,3,4.5,6.5],BEX=[.8,1.5,2.5,4];
 const LAUN=[{n:'Off',f:0,r:0},{n:'Light',f:.4,r:.002},{n:'Heavy',f:1,r:.009}];
 const bizList=g=>g.biz||(g.biz=[]);
@@ -1552,7 +1556,7 @@ function bizTick(g,notes){const t=T(g);let net=0,washed=0;
   if(b.ld){const amt=Math.min(g.dirty,bizCap(b));if(amt>0){g.dirty-=amt;g.clean+=amt*(B.perk==='wash'?.95:.9);washed+=amt;}
    if(chance(auditChance(g,b))&&!g.f.audit)g.f.audit=b.id;}}
  for(const b of bizHas(g,'heat'))if(!g.prison)g.s.heat=clamp(g.s.heat-.3*b.l);
- for(const b of bizHas(g,'ipo'))if(b.l>=3&&!b.ipo&&chance(.004*b.l)){b.ipo=1;const w=Math.round(BIZ[b.k].c*R(6,15)*bizFr(b));g.clean+=w;g.earned+=w;notes&&notes.push(`<span class="pos">Your tech startup went public. Your shares are worth ${money(w)}.</span>`);log(`Tech startup IPO: ${money(w)}.`);toast(`IPO! +${money(w)} clean`,true);}
+ for(const b of bizHas(g,'ipo'))if(b.l>=3&&!b.ipo&&chance(.004*b.l)){b.ipo=1;const w=Math.round(BIZ[b.k].c*R(4,9)*bizFr(b));g.clean+=w;g.earned+=w;notes&&notes.push(`<span class="pos">Your tech startup went public. Your shares are worth ${money(w)}.</span>`);log(`Tech startup IPO: ${money(w)}.`);toast(`IPO! +${money(w)} clean`,true);}
 g.clean+=net;if(net>0)g.earned+=net;if(net<0)spendClean(-net);
  g.lastBiz={net,washed};return{net,washed};}
 function bizBuy(k){const g=G,B=BIZ[k];if(cash(g)<B.c){toast('Needs '+money(B.c));return;}FX=[];const dirty=spendClean(B.c);bizList(g).push({id:g.uid++,k,l:1,e:70,m:false,ld:0});if(k==='pr')A({pol:5});A({business:.5,respect:.3,inv:dirtyInv(dirty)});log(`Opened a ${B.n.toLowerCase()}.`);CUR={title:B.n,ch:[]};showResult(`${B.d}\n\nIt's yours, on paper and in real life. Check on it, or hire a manager, or it slowly goes to seed.${dirty?`\n\n${money(dirty)} of the price was dirty cash. That's a paper trail.`:''}`);$('#modal').classList.remove('hidden');}
@@ -1563,7 +1567,7 @@ function bizAct(x){const g=G;const[a,id]=x.split(':');const b=bizList(g).find(b=
  if(a==='ld'){b.ld=(b.ld+1)%3;toast(`${B.n}: laundering ${LAUN[b.ld].n.toLowerCase()}.`,true);}
  if(a==='sell'){const v=bizVal(b);g.clean+=v;g.biz=bizList(g).filter(x=>x!==b);log(`Sold the ${B.n.toLowerCase()} for ${money(v)}.`);toast(`Sold for ${money(v)} clean.`,true);}
  render();}
-const bizVal=b=>{const B=BIZ[b.k];let v=B.c;for(let i=1;i<b.l;i++)v+=B.c*BEX[i-1];for(let i=0;i<(b.fr||0);i++)v+=B.c*4*(1+i*.5);return Math.round(v*.7*(.5+b.e/200));};
+const bizVal=b=>{const B=BIZ[b.k];let v=B.c;for(let i=1;i<b.l;i++)v+=B.c*BEX[i-1];for(let i=0;i<(b.fr||0);i++)v+=B.c*4*(1+i*.8);return Math.round(v*.7*(.5+b.e/200));};
 function bizPunish(g,worse){const b=bizList(g).find(b=>b.id===g.y.ab);const fine=sc(g,worse?60000:30000);A({cash:-Math.min(cash(g),fine),inv:worse?12:6,heat:4});if(b&&(worse||chance(.4))){g.biz=bizList(g).filter(x=>x!==b);log(`The government seized your ${BIZ[b.k].n.toLowerCase()}.`);return`They find it. ${money(fine)} in fines and back taxes, and the government seizes the ${BIZ[b.k].n.toLowerCase()} outright. The federal case gets a new chapter.`;}if(b)b.ld=0;return`They find enough. ${money(fine)} in fines and back taxes, and your laundering there is finished. The federal case gets thicker.`;}
 Object.assign(ACT,{runbiz:{n:'Run Your Businesses',d:'Check every till and every shift. Keeps them earning.',ok:g=>bizList(g).length>0,run:g=>{for(const b of bizList(g))b.e=Math.min(100,b.e+(b.m?10:30));A({business:.3,heat:-.5});return pick(['You walk every location, count every drawer and fire one bartender. Everything runs tighter.','A long week of invoices, suppliers and staff schedules. Boring. Profitable.','You show up unannounced everywhere. Your people get the message: the boss pays attention.']);}}});
 /* ================= HEALTH ================= */
@@ -1675,7 +1679,7 @@ function jobP(g,j,crew,greedy){const sk=jobSk(g,j);const cp=crew.reduce((a,c)=>a
  return clamp(0.5+(sk+cp-j.df)/60+(j.str?Math.max(0,crewStr(g)-j.str)/150:0)-(greedy?.18:0)+(g.f.cased?.1:0)-over*.03,.03,.95-Math.max(0,j.tier-4)*.06);}
 function roleCount(crew){const o={};for(const c of crew)o[c.role]=(o[c.role]||0)+1;return o;}
 function jobHeat(j,crew,greedy){const rc=roleCount(crew);return j.h*(1+0.1*crew.length)*(greedy?1.3:1)*Math.max(.45,1-.12*(rc.fixer||0))*(1+.05*(rc.shooter||0));}
-function runJob(g,j,n,greedy){if(!useAP())return null;g.f['job'+JOBS.indexOf(j)]=T(g);const crew=jobCrew(g,n,j);const rc=roleCount(crew);const p=jobP(g,j,crew,greedy);const w=chance(p);g.f.cased=0;
+function runJob(g,j,n,greedy){if(!useAP())return null;if(g.tut)g.tut.job=1;g.f['job'+JOBS.indexOf(j)]=T(g);const crew=jobCrew(g,n,j);const rc=roleCount(crew);const p=jobP(g,j,crew,greedy);const w=chance(p);g.f.cased=0;
  const heat=jobHeat(j,crew,greedy);
  if(w){let gross=Math.round(R(j.pay[0],j.pay[1])*(greedy?1.8:1)*(g.ops.chop?1.15:1)*(bizHas(g,'job').length?1.1:1));const eb=Math.min(.4,(rc.earner||0)*.08);gross=Math.round(gross*(1+eb));
   const cut=Math.min(.5,crew.length*.07);const mine=Math.round(gross*(1-cut));const cleanShare=Math.min(.6,(rc.books||0)*.15);const cl=Math.round(mine*cleanShare);
@@ -1957,7 +1961,7 @@ function finishWeek(){const g=G;if(g.ending)return showEnding();
 function save(){try{localStorage.setItem('made_save',JSON.stringify(G))}catch(e){}}
 function loadSave(){try{const s=localStorage.getItem('made_save');if(!s)return null;const g=JSON.parse(s);return g&&g.v===4?g:null;}catch(e){return null}}
 
-const VERSION='1.0.0';
+const VERSION='1.1.0';
 /* ================= SOUND ================= */
 /* Everything is synthesized: a slow Sicilian-style minor waltz (mandolin tremolo, low strings, upright bass)
    through a room reverb, and soft, low sound effects (bills riffling, a gunshot with a tail, a string swell). */
@@ -2010,6 +2014,25 @@ try{document.getElementById('ver').textContent='v'+VERSION;}catch(e){}
 (function(){if(!/madelifesim\.com$|workers\.dev$/.test(location.hostname))return;let sid;try{sid=localStorage.getItem('made_sid');if(!sid){sid=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');localStorage.setItem('made_sid',sid);}}catch(e){return;}
  const ping=()=>{if(document.visibilityState!=='visible')return;fetch('/api/hb',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sid}),keepalive:true}).catch(()=>{});};
  ping();setInterval(ping,90000);document.addEventListener('visibilitychange',ping);})();
+
+/* ================= 4× SPEED (late game) ================= */
+let FF=0,FFT=null;
+const lateGame=g=>!!g&&(isTop(g)||netWorth(g)>=25e6);
+function ffStop(){FF=0;clearInterval(FFT);FFT=null;if(G)renderHdr();}
+function ffStart(){const g=G;if(!g||g.ending||CUR)return;if(FF){return ffStop();}FF=4;FFT=setInterval(()=>{const g=G;if(!g||g.ending||!FF){return ffStop();}
+ if(CUR||!$('#modal').classList.contains('hidden'))return;if(FF<=0)return ffStop();FF--;endWeek();if(FF<=0)setTimeout(()=>{if(!CUR)ffStop();else{clearInterval(FFT);FFT=null;}},50);renderHdr();},450);renderHdr();}
+
+/* ================= GUIDED START (first life) ================= */
+const TUT=[
+ {t:'Pull your first job',d:'Real money starts here. Odds are shown before you commit.',go:()=>doAct('job'),done:g=>g.tut.job},
+ {t:'Get someone in your corner',d:'Recruit an associate. A man alone is a target, and crew makes every job safer.',go:()=>doAct('recruit'),done:g=>active(g).length>=1},
+ {t:'End the week',d:'You get a few moves a week. A week where you do nothing cools your heat and the federal case.',go:()=>{const b=$('#endy');b.classList.add('pulse');setTimeout(()=>b.classList.remove('pulse'),2400);},done:g=>T(g)>g.tut.t0},
+ {t:'Look at the city',d:'The Turf tab shows who runs every district. Taking turf is how the real money starts.',go:()=>{TAB='turf';render();},done:g=>g.tut.turf},
+ {t:'Keep an eye on the law',d:'Heat brings cops. The federal case brings prison. Both live on the Law tab.',go:()=>{TAB='law';render();},done:g=>g.tut.law}];
+function tutCard(g){if(!g.tut||g.tut.off||g.prison)return'';const i=TUT.findIndex(s=>!s.done(g));
+ if(i<0)return`<div class="card tut"><div class="ekick">Your first weeks · done</div><div style="margin:4px 0 8px">You know the basics. The rest, you learn the hard way.</div><button class="btn sm gold" data-a="tut" data-x="off">Got it</button></div>`;
+ const s=TUT[i];return`<div class="card tut"><div class="row"><div class="ekick sp">Your first weeks · step ${i+1} of ${TUT.length}</div><button class="tutx" data-a="tut" data-x="off" aria-label="Skip the guide">Skip</button></div><div class="tutt">${s.t}</div><div class="muted small" style="margin:2px 0 8px">${s.d}</div><div class="tutbar">${TUT.map((x,k)=>`<i class="${k<i?'d':k===i?'c':''}"></i>`).join('')}</div><button class="btn sm gold" data-a="tut" data-x="go">Show me</button></div>`;}
+function tutAct(x){const g=G;if(!g||!g.tut)return;if(x==='off'){g.tut.off=1;save();return render();}const i=TUT.findIndex(s=>!s.done(g));if(i>=0)TUT[i].go();}
 /* ================= NEWS ================= */
 const PAPERS={chicago:'The Chicago Evening Star',newyork:'The New York Daily Courier',philly:'The Philadelphia Ledger-Post',boston:'The Boston Evening Post'};
 function news(g,h,big){g.news=g.news||[];g.news.unshift({t:T(g),d:MONOF(g).slice(0,3)+' '+g.year,h,big:big?1:0});if(g.news.length>40)g.news.length=40;if(big)sfx('news');}
@@ -2276,7 +2299,7 @@ function claimGoal(k){const g=G,gl=GOALS.find(x=>x.k===k);if(!gl||g.goals[k]||!g
 /* ================= RENDER ================= */
 let ADVALL=false;let SUB={life:'week',turf:'map',people:'blood',law:'status',shop:'guns'},CREWOPEN=null,RKOPEN=false,SHOPALL=false;
 function lim(arr,n){if(SHOPALL||arr.length<=n+1)return arr.join('');return arr.slice(0,n).join('')+`<button class="btn sm" data-a="shopall">Show ${arr.length-n} more ▾</button>`;}
-function render(){if(!G||G.ending)return;renderHdr();renderTabs();const v=$('#view');
+function render(){if(!G||G.ending)return;if(G.tut){if(TAB==='turf')G.tut.turf=1;if(TAB==='law')G.tut.law=1;}renderHdr();renderTabs();const v=$('#view');
  v.innerHTML=({life:vLife,crew:vCrew,turf:vTurf,biz:vBiz,people:vPeople,law:vLaw,shop:vShop}[TAB]||vLife)(G);}
 const orgName=g=>fam(g)?FAM(g):g.famName||'Independent';
 const subseg=(tab,opts)=>`<div class="seg sub">${opts.map(([k,n])=>`<button data-a="sub" data-x="${tab}:${k}" class="${SUB[tab]===k?'on':''}">${n}</button>`).join('')}</div>`;
@@ -2287,6 +2310,7 @@ function renderHdr(){const g=G;$('#hdr').classList.remove('hidden');$('#dock').c
  $('#hdr').innerHTML=`<div class="hline"><div class="hname">${esc(pname(g))}</div><span class="hdate">Wk ${g.week+1} · ${MONOF(g).slice(0,3)} ${g.year}</span><button class="hsave" data-a="sndm" title="Sound" style="padding:4px 8px">${SND.on||SND.music?'♪':'🔇'}</button><button class="hsave" data-a="save">Save</button></div>
  <div class="hsub">${g.prison?'<span class="neg">Inmate</span> · ':''}${wars?`<span class="neg">At war</span> · `:''}${rankTitle(g)} · ${esc(orgName(g))} · Age ${g.age}${g.ext&&Object.keys(g.ext).length?` · ${CITIES[g.city].n.split(' ')[0]}`:''}</div>
  <div class="hrow"><span class="chip"><b>Clean</b><span style="color:var(--gn)">${moneyS(g.clean)}</span></span><span class="chip"><b>Dirty</b><span style="color:#e08a82">${moneyS(g.dirty)}</span></span><span class="chip"><b>Heat</b><span style="color:${g.s.heat>65?'#e08a82':g.s.heat>35?'#d7b57a':'inherit'}">${Math.round(g.s.heat)}</span></span><span class="chip"><b>Case</b><span style="color:${g.inv>70?'#e08a82':'inherit'}">${Math.round(g.inv)}</span></span><span class="chip"><span class="ap">${ap}</span></span></div>`;
+ {const f=$('#ff');if(f){const on=lateGame(g)&&!g.ending;f.classList.toggle('hidden',!on);f.textContent=FF?`■ ${FF}`:'4×';f.classList.toggle('on',!!FF);}}
  $('#endy').textContent=g.prison?`End Week ${g.week+1} →`:g.ap>=apMax(g)?`Quiet Week ${g.week+1} · heat −10, case −5`:g.ap>0?`End Week ${g.week+1} · ${g.ap} left`:`End Week ${g.week+1} →`;}
 function renderTabs(){$('#tabs').innerHTML=[['life','Life'],['crew','Crew'],['turf','Turf'],['biz','Biz'],['people','People'],['law','Law'],['shop','Shop']].map(([k,n])=>`<button data-a="tab" data-x="${k}" class="${TAB===k?'on':''}">${n}</button>`).join('');}
 function statRow(k,v,col){return`<div class="stat"><span class="l">${LBL[k]}</span><div class="bar"><i style="width:${v}%;background:${col||'var(--gd)'}"></i></div><span class="v">${Math.round(v)}</span></div>`;}
@@ -2307,7 +2331,7 @@ function vLife(g){const L=ledger(g,false);ensureStory(g);favRefresh(g);const sub
   <div style="margin-top:10px">${st2('Good behavior',g.gb??60,(g.gb??60)>=60?'var(--gn)':(g.gb??60)>=40?'#d7b57a':'var(--rd)')}</div>
   <div class="muted small" style="margin-top:6px">${(g.gb??60)>=40?`Next good-time credit in ${52-((g.served||0)%52)} wk: about ${Math.round(8*(g.gb??60)/100)} weeks off.`:'Below 40, you earn no good-time credit.'}${g.gtEarned?` Earned so far: ${g.gtEarned} wk.`:''}</div>
   <div class="muted small" style="margin-top:4px">${g.appeal?`<b style="color:var(--gd)">Appeal pending</b> — ruling in about ${Math.max(1,g.appeal.due-T(g))} wk (≈${Math.round(g.appeal.p*100)}%).`:`Appeals used: ${g.appeals||0} of 3.`}</div></div>`:''}
-  ${wireCard(g)}${(g.news||[]).length?`<button class="paper" data-a="go" data-x="life:story"><span class="pname">${PAPERS[g.city]||'The Daily Ledger'} · ${g.news[0].d}</span><b>${esc(g.news[0].h)}</b></button>`:''}
+  ${tutCard(g)}${wireCard(g)}${(g.news||[]).length?`<button class="paper" data-a="go" data-x="life:story"><span class="pname">${PAPERS[g.city]||'The Daily Ledger'} · ${g.news[0].d}</span><b>${esc(g.news[0].h)}</b></button>`:''}
   <div class="card adv"><div class="ekick" style="display:flex;justify-content:space-between"><span>${fam(g)&&g.rank<4&&g.npc.sponsor?'The word from '+esc(g.npc.sponsor.first):'The word'}</span>${adv.length>1?`<button data-a="advall" style="color:var(--gd);font-size:10px;letter-spacing:1.5px">${ADVALL?'Less':'+'+(adv.length-1)+' more'}</button>`:''}</div>${(ADVALL?adv:adv.slice(0,1)).map(i=>i.tab?`<button class="advi ${i.bad?'bad':''}" data-a="go" data-x="${i.tab}:${i.sub||''}"><span>${i.t}</span><i>›</i></button>`:`<div class="advi ${i.bad?'bad':''}"><span>${i.t}</span></div>`).join('')}</div>
   ${!g.prison&&(g.favors||[]).length?`<button class="card favrow" data-a="favs"><span><b>Favors asked of you</b><small>${g.favors.length} people need something · ${esc(g.favors.map(fv=>(FAV.find(x=>x.k===fv.k)||{}).n).filter(Boolean).join(', '))}</small></span><i>›</i></button>`:''}
   <div class="wkr"><div class="sec">Your moves · ${g.ap} of ${apMax(g)} left</div><div class="grid2 moves">${acts}${actsMoreBtn}</div></div>
@@ -2427,14 +2451,14 @@ function vLaw(g){const L=ledger(g,false);const dis=g.ap<1||g.prison;
 let BIZALL=false;
 function vBiz(g){const L=bizList(g);const c=cash(g);let net=0,wash=0,risk=0;for(const b of L){net+=bizWeek(g,b,false).net;wash+=Math.min(bizCap(b),Infinity);risk+=auditChance(g,b);}
  let h=`<div class="card"><div class="grid2"><div><div class="muted small">Legal profit / week</div><div class="mono" style="font-size:18px;color:var(--gn)">${money(net)}</div></div><div><div class="muted small">Laundering / week</div><div class="mono" style="font-size:18px">${money(Math.min(wash,g.dirty||0))}${wash>g.dirty?'':''}</div></div></div>
- <div class="muted small" style="margin-top:8px">${L.length>1?`<b style="color:var(--gd)">Business empire: +${Math.round((bizSyn(g)-1)*100)}% profit</b> for owning ${L.length} businesses. `:'Every business you own adds 4% profit to all of them (up to +50%). '}Profit lands as clean money, after 20% tax. Laundered cash loses 10%. Yearly audit risk: <b style="color:${risk*52>.3?'#e08a82':risk*52>.1?'#d7b57a':'var(--gn)'}">${Math.round((1-Math.pow(1-risk,52))*100)}%</b>${g.ops.accountant?' (offshore accountant helps)':''}.</div>
+ <div class="muted small" style="margin-top:8px">${L.length>1?`<b style="color:var(--gd)">Business empire: +${Math.round((bizSyn(g)-1)*100)}% profit</b> for owning ${L.length} businesses. `:'Every business you own adds 2.5% profit to all of them (up to +30%). '}Profit lands as clean money, after 20% tax. Laundered cash loses 10%. Yearly audit risk: <b style="color:${risk*52>.3?'#e08a82':risk*52>.1?'#d7b57a':'var(--gn)'}">${Math.round((1-Math.pow(1-risk,52))*100)}%</b>${g.ops.accountant?' (offshore accountant helps)':''}.</div>
  ${L.length&&!g.prison?`<button class="btn gold" style="width:100%;margin-top:10px" data-a="act" data-x="runbiz" ${g.ap<1?'disabled':''}>Run your businesses (1 action)</button>`:''}</div>`;
  h+=L.map(b=>{const B=BIZ[b.k],w=bizWeek(g,b,false),up=b.l<5?Math.round(B.c*BEX[b.l-1]):0;return`<div class="card bz"><div class="row"><b class="sp">${B.n}</b><span class="lv">${'★'.repeat(b.l)}${'☆'.repeat(5-b.l)}${b.fr?` <span class="tag g">${b.fr+1} locations</span>`:''}</span></div>${B.pd?`<div class="small" style="color:var(--gd);margin-top:2px">${B.pd}${B.perk==='ipo'&&b.ipo?' · already public':''}</div>`:''}
   <div class="muted small" style="margin:3px 0 6px">${money(w.net)}/wk after tax${b.m?` · manager ${money(bizMgr(b))}/yr`:' · no manager'}${b.ld?` · washes ${money(bizCap(b))}/wk`:''}</div>${st2('Running',b.e,b.e>=60?'var(--gn)':b.e>=35?'#d7b57a':'var(--rd)')}
   <div class="bzc">${up?`<button class="btn sm" data-a="bz" data-x="up:${b.id}" ${c<up?'disabled':''}>Expand ${money(up)}</button>`:(b.fr||0)<10?`<button class="btn sm gold" data-a="bz" data-x="fr:${b.id}" ${c<frCost(b)?'disabled':''}>New location ${money(frCost(b))}</button>`:`<button class="btn sm" disabled>11 locations</button>`}<button class="btn sm" data-a="bz" data-x="mgr:${b.id}">${b.m?'Fire mgr':'Hire mgr'}</button><button class="btn sm ${b.ld===2?'red':b.ld?'gold':''}" data-a="bz" data-x="ld:${b.id}">Wash: ${LAUN[b.ld].n}</button><button class="btn sm" data-a="bz" data-x="sell:${b.id}">Sell ${money(bizVal(b))}</button></div></div>`;}).join('');
  const avail=Object.entries(BIZ).filter(([k])=>!L.some(b=>b.k===k)).sort((a,b)=>{const A=c>=a[1].c,B=c>=b[1].c;return A!==B?(A?-1:1):A?b[1].c-a[1].c:a[1].c-b[1].c;});const rows=avail.map(([k,B])=>item('bzbuy',k,B.n,money(B.c),`${B.d}${B.pd?` <b style="color:var(--gd)">${B.pd}.</b>`:''} · ~${money(B.i/52*.8)}/wk at start · can wash ${money(B.cap/52)}/wk`,g.prison?'You\'re in prison':short(c,B.c)));
  h+=`<div class="sec">Buy a business</div><div style="display:grid;gap:6px">${BIZALL||rows.length<=5?rows.join(''):rows.slice(0,4).join('')+`<button class="btn sm" data-a="bzall">Show ${rows.length-4} more ▾</button>`}</div>
- <div class="muted small" style="margin:10px 2px">Without a manager, a business slips every week unless you run it yourself. Expanding multiplies profit and laundering room. At five stars, open new locations: each adds 60% more. Light laundering is a small risk; Heavy is a real one, and heat makes it worse. An audit can mean fines, a bigger federal case, or losing the business.</div>`;
+ <div class="muted small" style="margin:10px 2px">Without a manager, a business slips every week unless you run it yourself. Expanding multiplies profit and laundering room. At five stars, open new locations: each adds 35% more. Light laundering is a small risk; Heavy is a real one, and heat makes it worse. An audit can mean fines, a bigger federal case, or losing the business.</div>`;
  return h;}
 function vShop(g){const c=cash(g);const dw=(cost,own)=>!own&&g.clean<cost&&c>=cost?` · <span style="color:#e08a82">uses ${money(cost-g.clean)} dirty: case +${dirtyInv(cost-g.clean)}</span>`:'';
  const owned=l=>l.length?`<div class="muted small" style="margin:8px 2px 0">Owned: ${l.join(' · ')}</div>`:'';
@@ -2549,7 +2573,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'ppl':{const[k,v]=x.split(':');return people(k,v);}
  case'mist':return people('mist',x);
  case'buy':{const[k,t]=x.split(':');return buyLife(k,+t);}
- case'gun':return buyGun(x);case'wire':return wireAct(x);case'heir':return inherit();case'lbpost':return lbPost();case'hof':return renderHOF();case'sndm':return menu('Sound',`Music is a slow Italian mob theme on loop. Sound effects play for cash, gunfire, wins and losses. Made v${VERSION}.`,[{t:`Music: ${SND.music?'on':'off'}`,s:SND.music?'Tap to turn off':'Tap to turn on',f:()=>{setMusic(!SND.music);render();return null;}},{t:`Sound effects: ${SND.on?'on':'off'}`,s:SND.on?'Tap to turn off':'Tap to turn on',f:()=>{setSfx(!SND.on);render();return null;}}]);case'fort':return buyFort(x);case'pt':return partnerAct(x);case'bz':return bizAct(x);case'bzbuy':return bizBuy(x);case'bzall':BIZALL=true;render();return;case'city':return goCity(x);case'expand':return expandMenu();case'heat':return heatOp(x);case'inv':return lawOp(x);case'save':save();toast('Saved.',true);return;case'export':return exportModal();case'import':return importModal();case'loadcode':return loadCode();case'copysave':{const t=$('#savecode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Copied.',true),()=>{t.select();toast('Select all and copy it manually.');});}catch(e){t.select();toast('Select all and copy it manually.');}return;}case'closerk':{const[id,k]=x.split(':');return closeRacket(+id,k);}case'op':return buyOp(x);case'emp':return buyEmp(x);
+ case'gun':return buyGun(x);case'ff':return ffStart();case'tut':return tutAct(x);case'wire':return wireAct(x);case'heir':return inherit();case'lbpost':return lbPost();case'hof':return renderHOF();case'sndm':return menu('Sound',`Music is a slow Italian mob theme on loop. Sound effects play for cash, gunfire, wins and losses. Made v${VERSION}.`,[{t:`Music: ${SND.music?'on':'off'}`,s:SND.music?'Tap to turn off':'Tap to turn on',f:()=>{setMusic(!SND.music);render();return null;}},{t:`Sound effects: ${SND.on?'on':'off'}`,s:SND.on?'Tap to turn off':'Tap to turn on',f:()=>{setSfx(!SND.on);render();return null;}}]);case'fort':return buyFort(x);case'pt':return partnerAct(x);case'bz':return bizAct(x);case'bzbuy':return bizBuy(x);case'bzall':BIZALL=true;render();return;case'city':return goCity(x);case'expand':return expandMenu();case'heat':return heatOp(x);case'inv':return lawOp(x);case'save':save();toast('Saved.',true);return;case'export':return exportModal();case'import':return importModal();case'loadcode':return loadCode();case'copysave':{const t=$('#savecode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Copied.',true),()=>{t.select();toast('Select all and copy it manually.');});}catch(e){t.select();toast('Select all and copy it manually.');}return;}case'closerk':{const[id,k]=x.split(':');return closeRacket(+id,k);}case'op':return buyOp(x);case'emp':return buyEmp(x);
  case'found':return found();
  case'charity':return charity();case'vac':return vacation();case'launder':return launder();
  case'big':return bigMove(x);
