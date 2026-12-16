@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Made">
 
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+
 <meta name="theme-color" content="#0a0b0d">
 <title>Made — A Life in the Life</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -217,7 +217,7 @@ input,textarea,select{font-size:16px!important}
 #modal{overscroll-behavior:contain}
 #modal .box{touch-action:pan-y}
 body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
-#hdr{padding-top:calc(env(safe-area-inset-top,0px) + 12px)}
+#hdr{padding-top:calc(env(safe-area-inset-top,0px) + 24px)}
 #hdr .hrow{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1.35fr) minmax(0,.9fr) minmax(0,.9fr) auto;overflow:visible}
 #hdr .chip{padding:3px 4px}#hdr .chip b{letter-spacing:.2px;margin-right:2px}
 #hdr .chip{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -2007,7 +2007,7 @@ function loadSave(){try{const s=localStorage.getItem('made_save');if(!s)return n
 
 function syncHH(){const h=document.getElementById('hdr');if(h&&!h.classList.contains('hidden'))document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');}
 window.addEventListener('resize',()=>requestAnimationFrame(syncHH));
-const VERSION='1.4.2';
+const VERSION='1.4.3';
 /* ================= SOUND ================= */
 /* Everything is synthesized: a slow Sicilian-style minor waltz (mandolin tremolo, low strings, upright bass)
    through a room reverb, and soft, low sound effects (bills riffling, a gunshot with a tail, a string swell). */
