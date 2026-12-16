@@ -2002,6 +2002,10 @@ async function setMusic(on){SND.music=on;try{localStorage.setItem('made_music',o
 function setSfx(on){SND.on=on;try{localStorage.setItem('made_sfx',on?'1':'0')}catch(e){}if(on)sfx('cash');}
 document.addEventListener('pointerdown',function once(){actx();if(SND.music)setMusic(true);document.removeEventListener('pointerdown',once);},{once:true});
 
+/* ================= PLAYER COUNT (anonymous; only on the live site) ================= */
+(function(){if(!/madelifesim\.com$|workers\.dev$/.test(location.hostname))return;let sid;try{sid=localStorage.getItem('made_sid');if(!sid){sid=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');localStorage.setItem('made_sid',sid);}}catch(e){return;}
+ const ping=()=>{if(document.visibilityState!=='visible')return;fetch('/api/hb',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sid}),keepalive:true}).catch(()=>{});};
+ ping();setInterval(ping,90000);document.addEventListener('visibilitychange',ping);})();
 /* ================= NEWS ================= */
 const PAPERS={chicago:'The Chicago Evening Star',newyork:'The New York Daily Courier',philly:'The Philadelphia Ledger-Post',boston:'The Boston Evening Post'};
 function news(g,h,big){g.news=g.news||[];g.news.unshift({t:T(g),d:MONOF(g).slice(0,3)+' '+g.year,h,big:big?1:0});if(g.news.length>40)g.news.length=40;if(big)sfx('news');}
