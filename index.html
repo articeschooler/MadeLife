@@ -315,6 +315,10 @@ body:has(.title2) #ver,body:has(.end) #ver,body:has(.setup2) #ver{display:none}
 button,a,.act,.srow,.choice{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button,.act,.tbtn,.tchip,.srow{-webkit-user-select:none;user-select:none}
 .coming{border-color:#3a3428;padding:10px 12px}.coming .small b{color:#e5d6b4;font-weight:600}
+/* fixed header: keeps iPhone Safari from blurring it under the status bar */
+#hdr{position:fixed!important;top:0;left:0;right:0;margin:0 auto;max-width:760px;z-index:15}
+@media(min-width:1100px){#hdr{max-width:1120px}}
+#hdr:not(.hidden)+#view{padding-top:var(--hh,118px)}
 </style>
 </head>
 <body>
@@ -2001,7 +2005,9 @@ function finishWeek(){const g=G;if(g.ending)return showEnding();
 function save(){try{localStorage.setItem(G&&G.ch?'made_save_ch':'made_save',JSON.stringify(G))}catch(e){}}
 function loadSave(){try{const s=localStorage.getItem('made_save');if(!s)return null;const g=JSON.parse(s);return g&&g.v===4?g:null;}catch(e){return null}}
 
-const VERSION='1.4.0';
+function syncHH(){const h=document.getElementById('hdr');if(h&&!h.classList.contains('hidden'))document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');}
+window.addEventListener('resize',()=>requestAnimationFrame(syncHH));
+const VERSION='1.4.1';
 /* ================= SOUND ================= */
 /* Everything is synthesized: a slow Sicilian-style minor waltz (mandolin tremolo, low strings, upright bass)
    through a room reverb, and soft, low sound effects (bills riffling, a gunshot with a tail, a string swell). */
@@ -2501,7 +2507,7 @@ const orgName=g=>fam(g)?FAM(g):g.famName||'Independent';
 const subseg=(tab,opts)=>`<div class="seg sub">${opts.map(([k,n])=>`<button data-a="sub" data-x="${tab}:${k}" class="${SUB[tab]===k?'on':''}">${n}</button>`).join('')}</div>`;
 const item=(a,x,n,price,desc,dis,st)=>`<button class="act" ${st||''} data-a="${a}" data-x="${x}" ${dis?'disabled':''}><b>${n} <span class="pr">${price}</span></b><span>${desc}</span>${typeof dis==='string'?`<span class="why">${dis}</span>`:''}</button>`;
 const short=(c,x)=>c<x?`Need ${money(x-c)} more`:false;
-function renderHdr(){const g=G;$('#hdr').classList.remove('hidden');$('#dock').classList.remove('hidden');
+function renderHdr(){const g=G;$('#hdr').classList.remove('hidden');$('#dock').classList.remove('hidden');requestAnimationFrame(syncHH);
  const ap=Array.from({length:apMax(g)},(_,i)=>`<i class="${i<g.ap?'on':''}"></i>`).join('');const wars=cityList(g).flatMap(c=>c[2]).filter(r=>r.alive!==false&&r.war).length;
  $('#hdr').innerHTML=`<div class="hline"><div class="hname">${esc(pname(g))}</div><span class="hdate">Wk ${g.week+1} · ${MONOF(g).slice(0,3)} ${g.year}</span><button class="hsave" data-a="sndm" title="Sound" style="padding:4px 8px">${SND.on||SND.music?'♪':'🔇'}</button><button class="hsave" data-a="save">Save</button></div>
  <div class="hsub">${g.prison?'<span class="neg">Inmate</span> · ':''}${wars?`<span class="neg">At war</span> · `:''}${rankTitle(g)} · ${esc(orgName(g))} · Age ${g.age}${g.ext&&Object.keys(g.ext).length?` · ${CITIES[g.city].n.split(' ')[0]}`:''}</div>
