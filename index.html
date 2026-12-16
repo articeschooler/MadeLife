@@ -149,7 +149,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 input[type=text]{width:100%;background:var(--p);border:1px solid var(--ln);border-radius:6px;padding:10px 12px;color:var(--tx);font:inherit;font-size:15px}
 input[type=text]:focus{outline:none;border-color:var(--gd2)}
 .note{font-size:12.5px;color:#d7b57a;background:#1b1913;border:1px solid var(--gd2);border-radius:6px;padding:9px 11px;margin-top:8px}
-#toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:30;background:#2a1715;border:1px solid #5a2723;color:#f0c2bc;padding:9px 14px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + var(--hh,118px) + 8px);transform:translateX(-50%);z-index:30;background:#2a1715;border:1px solid #5a2723;color:#f0c2bc;padding:9px 14px;border-radius:6px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 #toast.show{opacity:1}
 .end{min-height:100vh;padding:60px 22px 40px}
 .end h1{font-family:var(--serif);font-size:44px;line-height:1.05;margin:8px 0 16px}
@@ -343,7 +343,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function moneyS(n){n=Math.abs(Math.round(n));const f=(v,u)=>'$'+(v>=100?Math.round(v):v>=10?v.toFixed(1).replace(/\.0$/,''):v.toFixed(2).replace(/\.?0+$/,''))+u;if(n>=1e12)return f(n/1e12,'T');if(n>=1e9)return f(n/1e9,'B');if(n>=1e6)return f(n/1e6,'M');if(n>=1e3)return f(n/1e3,'K');return'$'+n;}
 function money(n){const s=n<0?'−':'';n=Math.abs(Math.round(n));if(n>=1e12)return s+'$'+(n/1e12).toFixed(2)+'T';if(n>=1e9)return s+'$'+(n/1e9).toFixed(n>=1e10?1:2)+'B';if(n>=1e6)return s+'$'+(n/1e6).toFixed(n>=1e7?1:2)+'M';if(n>=1e3)return s+'$'+Math.round(n/1e3)+'K';return s+'$'+n;}
 function odds(...a){const diff=a.pop();const avg=a.reduce((x,y)=>x+y,0)/a.length;return clamp(0.5+(avg-diff)/80,0.05,0.95);}
-function toast(t,inf){const e=$('#toast');e.textContent=t;e.classList.toggle('info',!!inf);e.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.remove('show'),2200);}
+function toast(t,inf){const e=$('#toast');e.textContent=t;e.classList.toggle('info',!!inf);e.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.remove('show'),Math.max(2600,t.length*60));}
 
 /* ================= DATA ================= */
 const HER={
@@ -1871,7 +1871,7 @@ function buyLife(k,tier){const g=G,item=LS[k].t[tier],cur=g.life[k]||0;if(tier<=
  const dirty=spendClean(cost);g.life[k]=tier;A({respect:(tier-cur)*3,spouse:(tier-cur)*4,heat:Math.round(dirty/40000),inv:dirtyInv(dirty)});
  CUR={title:item[0],ch:[]};showResult(dirty>0?`Paid with ${money(dirty)} in dirty money you can't explain. Somebody at the dealership files a report. The federal case just got thicker.`:'Paid with clean money. A legitimate businessman enjoying his success.');$('#modal').classList.remove('hidden');}
 function buyOp(k){const g=G,o=OPS[k];if(g.ops[k])return;if(cash(g)<o.c){toast('Needs '+money(o.c));return;}FX=[];const dirty=spendClean(o.c);g.ops[k]=1;A({inv:dirtyInv(dirty)});log(`Acquired: ${o.n}.`);CUR={title:o.n,ch:[]};showResult(`${o.d}${dirty>0?`\n\n${money(dirty)} of it was dirty cash. Paper trails like that end up in federal binders.`:''}`);$('#modal').classList.remove('hidden');}
-function buyEmp(k){const g=G,e=EMP[k];if(g.emp.includes(k))return;if(e.late&&!highRank(g)){toast('Not for someone at your level.');return;}if(e.need&&!g.emp.includes(e.need)){toast('First you need '+EMP[e.need].n+'.');return;}if(k==='president')g.f.presT=T(g);if(cash(g)<e.c){toast('Needs '+money(e.c));return;}if(k==='commission'&&!chairCheck(g).ok){toast(chairCheck(g).why);return;}if(k==='commission')cityList(g).forEach(c=>c[2].forEach(r=>r.host=clamp(r.host-40)));FX=[];const dirty=spendClean(e.c);g.emp.push(k);A({respect:e.resp||0,pol:e.pol||0,heat:Math.min(15,Math.round(dirty/1e6)),inv:dirtyInv(dirty)});log(`Bought ${e.n}.`);CUR={title:e.n,ch:[]};showResult(`${e.d}${dirty>0?`\n\n${money(dirty)} of it was dirty money. Federal investigators love a purchase they can't trace to income. Your case just jumped.`:''}`);$('#modal').classList.remove('hidden');}
+function buyEmp(k){const g=G,e=EMP[k];if(g.emp.includes(k))return;if(e.late&&!highRank(g)){toast('Not for someone at your level.');return;}if(e.need&&!g.emp.includes(e.need)){toast('First you need '+EMP[e.need].n+'.');return;}if(k==='president')g.f.presT=T(g);if(cash(g)<e.c){toast('Needs '+money(e.c));return;}if(k==='commission'&&!chairCheck(g).ok){chairInfo(g);return;}if(k==='commission')cityList(g).forEach(c=>c[2].forEach(r=>r.host=clamp(r.host-40)));FX=[];const dirty=spendClean(e.c);g.emp.push(k);A({respect:e.resp||0,pol:e.pol||0,heat:Math.min(15,Math.round(dirty/1e6)),inv:dirtyInv(dirty)});log(`Bought ${e.n}.`);CUR={title:e.n,ch:[]};showResult(`${e.d}${dirty>0?`\n\n${money(dirty)} of it was dirty money. Federal investigators love a purchase they can't trace to income. Your case just jumped.`:''}`);$('#modal').classList.remove('hidden');}
 function charity(){const g=G;if(cash(g)<25000){toast('Needs $25K');return;}if(g.gifts.char===T(g)){toast('Already gave this week.');return;}g.gifts.char=T(g);FX=[];A({cash:-25000,respect:.5,heat:-1,pol:.3});CUR={title:'Charity',ch:[]};showResult('A wing at the children\'s hospital will have your mother\'s name on it.');$('#modal').classList.remove('hidden');}
 function vacation(){const g=G;if(cash(g)<20000){toast('Needs $20K');return;}if(g.gifts.vac===g.year){toast('One real vacation a year.');return;}if(!useAP())return;g.gifts.vac=g.year;FX=[];A({cash:-20000,health:6,spouse:10,kids:6,heat:-5});CUR={title:'Vacation',ch:[]};showResult('Two weeks in Sicily. Your grandmother\'s village. You don\'t check the phone once — well, twice.');$('#modal').classList.remove('hidden');}
 function launder(){const g=G;const cap=100000+g.s.business*3000;const amt=Math.min(g.dirty,cap);if(amt<1000){toast('No dirty cash to clean.');return;}FX=[];g.dirty-=amt;g.clean+=Math.round(amt*.8);FX.push(['dirty',-amt],['clean',Math.round(amt*.8)]);CUR={title:'Laundering',ch:[]};showResult(`A friendly car wash and a check-cashing place run ${money(amt)} through their books for a 20% fee.`);$('#modal').classList.remove('hidden');}
@@ -2007,7 +2007,7 @@ function loadSave(){try{const s=localStorage.getItem('made_save');if(!s)return n
 
 function syncHH(){const h=document.getElementById('hdr');if(h&&!h.classList.contains('hidden'))document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');}
 window.addEventListener('resize',()=>requestAnimationFrame(syncHH));
-const VERSION='1.4.3';
+const VERSION='1.4.4';
 /* ================= SOUND ================= */
 /* Everything is synthesized: a slow Sicilian-style minor waltz (mandolin tremolo, low strings, upright bass)
    through a room reverb, and soft, low sound effects (bills riffling, a gunshot with a tail, a string swell). */
@@ -2181,6 +2181,8 @@ const persAtk=r=>({hothead:1.4,schemer:1,oldschool:.85,money:.65})[rPers(r)]||1;
 /* ================= THE COMMISSION ================= */
 function chairCheck(g){const R0=liveR(g);const good=R0.filter(r=>!r.war&&r.host<45).length,need=Math.ceil(R0.length*.75);const st=g.f.cst??50;
  const ok=good>=need&&g.s.respect>=80&&st>=60;const m=[];if(good<need)m.push(`good terms with ${need} of ${R0.length} families (you have ${good})`);if(g.s.respect<80)m.push(`respect 80 (${Math.round(g.s.respect)})`);if(st<60)m.push(`Commission standing 60 (${Math.round(st)})`);const why=m.length?'Needs '+m.join(', '):'';return{ok,why,good,need};}
+function chairInfo(g){const c=chairCheck(g),st=Math.round(g.f.cst??50),rs=Math.round(g.s.respect);const L=(ok,t)=>`<div style="margin:6px 0">${ok?'<span style="color:#8fbf7a">✓</span>':'<span style="color:#d88">✗</span>'} ${t}</div>`;
+ info('Not Yet','The other families won\'t crown you until you\'ve earned it.<br><br>'+L(c.good>=c.need,`Good terms with ${c.need} of ${liveR(g).length} families: you have <b>${c.good}</b> (not at war, low hostility)`)+L(rs>=80,`Respect 80: you have <b>${rs}</b>`)+L(st>=60,`Commission standing 60: you have <b>${st}</b>`)+'<br><span class="muted small">Make peace, pay tribute or hold sitdowns to cool the families. Settle disputes fairly at Commission meetings to raise your standing.</span>','BOSS OF ALL BOSSES');}
 const inCommission=g=>!g.prison&&((fam(g)&&g.rank===4)||(!fam(g)&&!!g.famName&&allD(g).length>=4));
 function cmAgenda(g){const R0=liveR(g);const big=R0.slice().sort((a,b)=>b.str-a.str)[0];const mineD=myD(g).length,theirMax=Math.max(0,...R0.map(r=>g.dist.filter(d=>d.own===r.id).length));
  const opts=['dispute','permission'];if(mineD>theirMax+2)opts.push('sanction','sanction');else if(big)opts.push('sanctionOther');if(!g.f.chair&&g.s.respect>=60)opts.push('chair','chair');if(allD(g).some(d=>d.rk.includes('drugs')))opts.push('rule');return pick(opts);}
