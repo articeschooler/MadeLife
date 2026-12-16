@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Made">
+
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0a0b0d">
@@ -273,7 +280,7 @@ body:has(.title2) #rain{display:none}
  .grid2.moves .act{min-height:72px;padding:11px 12px}.grid2.moves .act b{font-size:14px}.grid2.moves .act span{font-size:11.5px}
  #view>.seg,#view>.subseg{max-width:none}
  #app:has(.title2){max-width:1240px}
- .title2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;min-height:100vh;min-height:100dvh;gap:24px;margin:0}
+ .title2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;min-height:calc(100vh - 12px);min-height:calc(100dvh - 12px);gap:24px;margin:0}
  .title2 .scene{width:100%!important;height:auto;aspect-ratio:400/520!important;max-height:92vh;margin:0!important}
  .title2 .tblock{margin-top:0!important;padding:40px 20px 40px 0}
  .end,.setup2{max-width:620px;margin-left:auto;margin-right:auto}
@@ -284,6 +291,29 @@ body:has(.title2) #ver,body:has(.end) #ver,body:has(.setup2) #ver{display:none}
 .tut{border-color:#6b5427;background:linear-gradient(#1b1912,#141310)}.tutt{font-family:var(--serif);font-size:18px;margin-top:4px}.tutx{color:var(--mu);font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:4px}
 .tutbar{display:flex;gap:4px;margin-bottom:10px}.tutbar i{flex:1;height:3px;border-radius:2px;background:#2b2a26}.tutbar i.d{background:var(--gd)}.tutbar i.c{background:#8a7546}
 #endy.pulse{animation:pulse .6s ease-in-out 4}@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(201,163,91,.45)}}
+/* refined mobile title */
+.trow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:420px;margin:2px auto 12px}
+.tchip{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 4px 9px;border:1px solid var(--ln);border-radius:8px;background:rgba(18,20,24,.85);color:#d8cfbd;text-decoration:none;font-size:11.5px;letter-spacing:.3px;min-height:58px;justify-content:center}
+.tchip svg{width:20px;height:20px;fill:none;stroke:#c9a660;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tchip:active,.tbtn:active{transform:scale(.98)}
+.tfoot{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:#6d675d;letter-spacing:.4px}.tfoot button{color:#a89574;font-size:11px;padding:6px 2px;text-decoration:underline;text-underline-offset:3px}.tfoot i{font-style:normal}
+.omerta{display:none}
+@media(max-width:1099px){
+ .title2{height:100vh;height:100dvh;min-height:540px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+ .title2 .scene{position:absolute!important;left:0;right:0;top:0;width:100%!important;height:66%!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;-webkit-mask-image:none!important;mask-image:none!important}
+ .title2 .scene .fade{height:55%}
+ .title2 .tblock{position:relative;margin-top:0!important;padding:0 20px calc(14px + env(safe-area-inset-bottom))}
+ .title2 .tag2{display:none}
+ .title2 .logo2{font-size:clamp(56px,17vw,88px);margin-top:2px}
+ .title2 .rule2{margin:4px auto 6px}
+ .title2 .epi2{margin:0 0 14px}
+ .title2 .tbtn{padding:12px 16px;margin-bottom:8px}
+}
+@media(max-width:1099px) and (max-height:700px){.title2 .tbtn span{display:none}.title2 .epi2{margin-bottom:10px}.title2 .scene{height:58%!important}}
+@media(min-width:1100px){.omerta{display:none}}
+/* mobile touch polish */
+button,a,.act,.srow,.choice{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button,.act,.tbtn,.tchip,.srow{-webkit-user-select:none;user-select:none}
 </style>
 </head>
 <body>
@@ -531,7 +561,7 @@ function cityTick(g,ck,dist,rivals,notes,M,ext){const live=rivals.filter(r=>r.al
      if(chance((g.ops.armor?.015:.035)*(away?1.5:1))){g.s.health=clamp(g.s.health-(g.ops.doctor?6:10));g.y.hurt=1;notes.push(`<span class="neg">A car pulls up next to yours at a light${cn}. You live. Barely.</span>`);}}
     else{r.str=Math.max(0,r.str-(g.f.fort_react?2:.5));notes.push(`Your people drove off a ${r.n} hit crew in ${d.n}${cn}.`);}}}}
  for(const d of dist.filter(d=>d.own==='you'&&d.from)){const r=rivals.find(x=>x.id===d.from&&x.alive!==false);if(!r){d.from=null;continue;}if(r.war)continue;
-  if(chance((.018+r.host/3500)*(away?1.4:1)*vioF(g)*persAtk(r))){const def=crewStr(g)*.45*sf+SEC[d.sec||0].b+fortB(g),roll=r.str*(.45+Math.random()*.9);r.host=clamp(r.host+2);
+  if(chance((.018+r.host/3500)*(away?1.4:1)*vioF(g)*persAtk(r)*(sty(g)==='brute'?.75:1))){const def=crewStr(g)*.45*sf+SEC[d.sec||0].b+fortB(g),roll=r.str*(.45+Math.random()*.9);r.host=clamp(r.host+2);
    if(roll>def){const lv=d.rk.filter(k=>!(d.dmg||[]).includes(k));
     if(lv.length&&roll<def*1.7){const k=pick(lv);(d.dmg=d.dmg||[]).push(k);notes.push(`<span class="neg">${r.n} came back for ${d.n}${cn} and wrecked your ${RK[k].n}.</span> Repairs: ${money(RK[k].c*.45)}.`);}
     else{d.own=r.id;d.rk=d.rk.slice(0,2);d.dmg=[];d.sec=0;d.from=null;r.str=Math.min(100,r.str+2);notes.push(`<span class="neg">${r.n} took ${d.n}${cn} back from you.</span>`);log(`${r.n} retook ${d.n}.`);}
@@ -716,7 +746,7 @@ function netBonus(g){let cities=0,tot=0,deep=0;for(const [ck,dist] of cityList(g
 function ledger(g,roll){
  const v=()=>roll?(0.85+Math.random()*0.3):1;const eb=empireBonus(g);
  let rk=0,heat=0,laund=0,sec=0;
- for(const [ck,dist] of cityList(g)){const mine=dist.filter(d=>d.own==='you');const ce=ebN(mine.length),cm=cityMult(g,ck),hf=cm>1?1.4:1;for(const d of mine){sec+=SEC[d.sec||0].u;for(const k of d.rk){if((d.dmg||[]).includes(k))continue;const r=RK[k];let inc=r.i*(0.7+0.3*d.w)*(1+g.s.business/200)*ce*cm*eraMul(g,k);if(trad(g)&&r.trad)inc*=1.25;if(!trad(g)&&(r.drug||r.mod))inc*=1.2;rk+=inc*v();heat+=r.h*hf;laund+=r.l||0;}}}
+ for(const [ck,dist] of cityList(g)){const mine=dist.filter(d=>d.own==='you');const ce=ebN(mine.length),cm=cityMult(g,ck),hf=cm>1?1.4:1;for(const d of mine){sec+=SEC[d.sec||0].u;for(const k of d.rk){if((d.dmg||[]).includes(k))continue;const r=RK[k];let inc=r.i*(0.7+0.3*d.w)*(1+g.s.business/200)*ce*cm*eraMul(g,k)*styleRk(g,k);if(trad(g)&&r.trad)inc*=1.25;if(!trad(g)&&(r.drug||r.mod))inc*=1.2;rk+=inc*v();heat+=r.h*hf;laund+=r.l||0;}}}
  const nb=netBonus(g).b;rk*=1+nb;
  if(g.prison)rk*=0.5;
  let crew=0,fix=0,books=0;for(const c of active(g)){if(c.role==='earner')crew+=c.sk*7000*v();else crew+=c.sk*1200;if(c.role==='fixer')fix+=c.sk;if(c.role==='books')books+=c.sk;if(c.role==='shooter')heat+=1.5;}
@@ -789,6 +819,7 @@ function showEnding(){const g=G;$('#hdr').classList.add('hidden');$('#dock').cla
  <div class="sec" style="margin-top:30px">The Record</div>
  <div class="card ledger"><div><span>Name</span><span>${esc(pname(g))}</span></div><div><span>Highest rank</span><span>${['Associate','Soldier','Capo','Underboss','Boss / Kingpin'][g.peak]}</span></div><div><span>Years in the life</span><span>${g.age-21}</span></div><div><span>Years at the top</span><span>${Math.floor(g.bossYears)}</span></div><div><span>Net worth</span><span>${money(netWorth(g))}</span></div><div><span>Lifetime take</span><span>${money(g.earned)}</span></div><div><span>Years in prison</span><span>${Math.round(g.prisonYears*10)/10}</span></div><div><span>Bodies</span><span>${g.kills}</span></div><div><span>Children</span><span>${esc(kids)}</span></div>${g.dyn?`<div><span>Generation</span><span>${g.gen}</span></div>`:''}<div class="tot"><span>Legacy</span><span>${legacy(g)}</span></div></div>
  ${(()=>{const h=heirOf(g);if(g.ending.k==='rat')return'';return h?`<button class="btn gold" style="width:100%;padding:14px;margin-top:10px" data-a="heir"><b>Continue as ${esc(h.first)} ${esc(g.last)}</b><br><span class="small" style="font-weight:400">Your son, ${h.age}. He inherits what the feds don't take, your turf, your crew and your enemies.</span></button>`:g.kids.some(k=>k.sex==='m')?`<div class="card muted small" style="margin-top:10px">Your son is too young to take over. The family passes to strangers.</div>`:'';})()}
+ ${funeral(g)}
  <button class="btn" id="lbpost" style="width:100%;margin-top:10px" data-a="lbpost" ${g.f.posted?'disabled':''}>${g.f.posted?'Posted ✓':'Post to the world leaderboard'}</button>
  <div class="muted small" style="text-align:center;margin-top:6px">Saved to your Hall of Fame.</div>
  <a class="btn" href="https://madelifesim.com/discord" target="_blank" rel="noopener" style="display:block;width:100%;margin-top:10px;text-align:center;text-decoration:none;box-sizing:border-box;color:inherit">Share your story on the Discord</a>
@@ -1546,14 +1577,14 @@ const BLV=[1,1.8,3,4.5,6.5],BEX=[.8,1.5,2.5,4];
 const LAUN=[{n:'Off',f:0,r:0},{n:'Light',f:.4,r:.002},{n:'Heavy',f:1,r:.009}];
 const bizList=g=>g.biz||(g.biz=[]);
 const bizMgr=b=>Math.round(BIZ[b.k].i*BLV[b.l-1]*.22);
-function bizWeek(g,b,roll){const B=BIZ[b.k];const v=roll?(.85+Math.random()*.3):1;const gross=B.i*BLV[b.l-1]*(b.e/100)*(1+g.s.business/200)*v/52*bizFr(b)*bizSyn(g);const wage=b.m?bizMgr(b)/52:0;const pre=gross-wage;const tax=Math.max(0,pre)*.2;return{gross,wage,tax,net:pre-tax};}
+function bizWeek(g,b,roll){const B=BIZ[b.k];const v=roll?(.85+Math.random()*.3):1;const gross=B.i*BLV[b.l-1]*(b.e/100)*(1+g.s.business/200)*v/52*bizFr(b)*bizSyn(g)*(sty(g)==='biz'?1.2:1);const wage=b.m?bizMgr(b)/52:0;const pre=gross-wage;const tax=Math.max(0,pre)*.2;return{gross,wage,tax,net:pre-tax};}
 const bizCap=b=>BIZ[b.k].cap*BLV[b.l-1]*LAUN[b.ld].f/52*bizFr(b);
 function auditChance(g,b){return LAUN[b.ld].r*(1+g.s.heat/100)*(g.ops.accountant?.6:1)*(g.npc.judge.owned?.85:1)*(b.l>=3?1.2:1);}
 function bizTick(g,notes){const t=T(g);let net=0,washed=0;
  for(const b of bizList(g)){const B=BIZ[b.k];
   if(g.prison)b.e=Math.max(15,b.e-(b.m?.5:3));else if(b.m)b.e+=(78-b.e)*.15;else b.e=Math.max(15,b.e-(B.slow?.6:2.5));
   const w=bizWeek(g,b,true);net+=w.net;
-  if(b.ld){const amt=Math.min(g.dirty,bizCap(b));if(amt>0){g.dirty-=amt;g.clean+=amt*(B.perk==='wash'?.95:.9);washed+=amt;}
+  if(b.ld){const amt=Math.min(g.dirty,bizCap(b));if(amt>0){g.dirty-=amt;g.clean+=amt*(B.perk==='wash'||sty(g)==='biz'?.95:.9);washed+=amt;}
    if(chance(auditChance(g,b))&&!g.f.audit)g.f.audit=b.id;}}
  for(const b of bizHas(g,'heat'))if(!g.prison)g.s.heat=clamp(g.s.heat-.3*b.l);
  for(const b of bizHas(g,'ipo'))if(b.l>=3&&!b.ipo&&chance(.004*b.l)){b.ipo=1;const w=Math.round(BIZ[b.k].c*R(4,9)*bizFr(b));g.clean+=w;g.earned+=w;notes&&notes.push(`<span class="pos">Your tech startup went public. Your shares are worth ${money(w)}.</span>`);log(`Tech startup IPO: ${money(w)}.`);toast(`IPO! +${money(w)} clean`,true);}
@@ -1730,15 +1761,15 @@ function actMenu(k){const g=G;
 /* ---- turf ---- */
 function defStr(g,d){const n=myD(g).length;if(d.own==='none')return Math.round(12+d.w*5+n*2.5);const r=rival(g,d.own);if(!r)return 40;return Math.round(r.str*0.8+d.rk.length*5+SEC[Math.min(SEC.length-1,d.sec||0)].b*.4+n*5+(n>=8?15:0)+(r.war?6:0));}
 function negCost(g,d){const n=myD(g).length;return Math.round((d.own==='none'?15000*d.w:40000*d.w+defStr(g,d)*2000)*(1+n*.18)/1000)*1000;}
-function pNeg(g,d){const n=myD(g).length;const r=rival(g,d.own);if(r&&r.war)return .03;return odds(g.s.charisma,g.s.respect,d.own==='none'?22+n*2:40+defStr(g,d)/3);}
-function pInt(g,d){const n=myD(g).length;return clamp(odds(g.s.fear,g.s.violence,d.own==='none'?24+n*2:36+defStr(g,d)/2.2)+active(g).filter(c=>c.role==='enforcer').length*.04,.04,.9);}
-function pWar(g,d){return clamp(.5+(crewStr(g)*awayF(g)-defStr(g,d))/80,.04,.9);}
+function pNeg(g,d){const n=myD(g).length;const r=rival(g,d.own);if(r&&r.war)return .03;return (sty(g)==='dip'?.12:0)+odds(g.s.charisma,g.s.respect,d.own==='none'?22+n*2:40+defStr(g,d)/3);}
+function pInt(g,d){const n=myD(g).length;return clamp((sty(g)==='brute'?.08:0)+odds(g.s.fear,g.s.violence,d.own==='none'?24+n*2:36+defStr(g,d)/2.2)+active(g).filter(c=>c.role==='enforcer').length*.04,.04,.9);}
+function pWar(g,d){return clamp(.5+(crewStr(g)*awayF(g)-defStr(g,d))/80+(sty(g)==='brute'?.08:0),.04,.9);}
 function cityNotices(g,d,prevOwner){const n=myD(g).length;const out=[];for(const r of liveR(g)){if(r.id===prevOwner)continue;r.host=clamp(r.host+2+n*.8);if(n>=6)r.host=clamp(r.host+4);}
  const r=rival(g,prevOwner);if(r&&!r.war&&r.host>=80){r.war=true;log(`${r.n} declared war on you.`);out.push(`${r.n} declares war.`);}
  if(n>=6)out.push('The other families are watching you very closely now.');return out.join(' ');}
 const turfCrewOk=g=>active(g).length>=2||(fam(g)&&g.rank>=1);
 function turf(mode,id){const g=G,d=g.dist[id];if(!d)return;if(g.prison){toast('You\'re in prison.');return;}if(!turfCrewOk(g)){toast('You need at least 2 associates to hold a district.');return;}if(!useAP())return;FX=[];const prev=d.own;const r=rival(g,d.own);let t,w;
- if(mode==='neg'){const c=negCost(g,d);if(cash(g)<c){g.ap++;toast('Needs '+money(c));return;}w=chance(pNeg(g,d));A({cash:-Math.round(c*(w?1:.3))});
+ if(mode==='neg'){g.f.sits=(g.f.sits||0)+1;const c=Math.round(negCost(g,d)*(sty(g)==='dip'?.7:1));if(cash(g)<c){g.ap++;toast('Needs '+money(c));return;}w=chance(pNeg(g,d));A({cash:-Math.round(c*(w?1:.3))});
   if(w){takeDistrict(g,d);A({respect:3});t=(r?`${r.boss} sells you ${d.n} over espresso. Expensive, but nobody bleeds.`:`A few envelopes, a few handshakes. ${d.n} is yours.`)+' '+cityNotices(g,d,prev);}
   else{if(r)r.host=clamp(r.host+8);A({respect:-1});t=`They take the deposit and laugh you out of the room.`;}}
  if(mode==='int'){w=chance(pInt(g,d));A({heat:5});if(w){takeDistrict(g,d);A({fear:3,respect:2});if(r)r.host=clamp(r.host+15);t=`Your people visit every business in ${d.n} in one night. By morning, they know who to pay. `+cityNotices(g,d,prev);}else{if(r)r.host=clamp(r.host+15);A({respect:-2});t=`The shopkeepers call your bluff — and someone calls the cops.`;}}
@@ -1770,8 +1801,9 @@ function spawnFamilyOld(g){const used=new Set(g.rivals.map(r=>r.n));const opts=N
  const free=shuffle(g.dist.filter(d=>d.own==='none')).slice(0,R(1,3));for(const d of free){d.own=r.id;d.rk=['protection'];d.sec=1;}
  log(`${r.n} moved into the city.`);return r;}
 function rivalAct(mode,id){const g=G,r=rival(g,id);if(!r||r.alive===false)return;if(g.prison){toast('You\'re in prison.');return;}FX=[];let t,w;
- if(mode==='talk'){if(r.war){const c=60000+r.str*2500;if(cash(g)<c){toast('Needs '+money(c));return;}if(!useAP())return;w=chance(odds(g.s.charisma,g.s.respect,45+(r.str-crewStr(g))/2));A({cash:-c});if(w){r.war=false;r.host=45;log(`Made peace with ${r.n}.`);t=`Two old men from neutral families broker it. ${r.boss} shakes your hand across a white tablecloth. The war is over. For now.`;}else t=`${r.boss} takes the money and keeps shooting.`;}
-  else{const c=25000+r.str*500;if(cash(g)<c){toast('Needs '+money(c));return;}if(!useAP())return;w=chance(odds(g.s.charisma,g.s.respect,40));A({cash:-c});if(w){r.host=clamp(r.host-25);A({respect:1});t=`A neutral restaurant, a long lunch. Lines are drawn. ${r.boss} shakes your hand like he means it.`;}else{r.host=clamp(r.host+5);t=`${r.boss} eats your food and agrees to nothing.`;}}}
+ if(mode==='talk'){g.f.sits=(g.f.sits||0)+1;const dipM=sty(g)==='dip'?.7:1,dipP=sty(g)==='dip'?.12:0;if(r.war){const c=Math.round((60000+r.str*2500)*dipM);if(cash(g)<c){toast('Needs '+money(c));return;}if(!useAP())return;w=chance(Math.min(.95,odds(g.s.charisma,g.s.respect,45+(r.str-crewStr(g))/2)+dipP));A({cash:-c});if(w){r.war=false;r.host=45;log(`Made peace with ${r.n}.`);t=`Two old men from neutral families broker it. ${r.boss} shakes your hand across a white tablecloth. The war is over. For now.`;}else t=`${r.boss} takes the money and keeps shooting.`;}
+  else{const c=Math.round((25000+r.str*500)*dipM);if(cash(g)<c){toast('Needs '+money(c));return;}if(!useAP())return;w=chance(Math.min(.95,odds(g.s.charisma,g.s.respect,40)+dipP));A({cash:-c});if(w){r.host=clamp(r.host-25);A({respect:1});t=`A neutral restaurant, a long lunch. Lines are drawn. ${r.boss} shakes your hand like he means it.`;}else{r.host=clamp(r.host+5);t=`${r.boss} eats your food and agrees to nothing.`;}}}
+ if(mode==='hit'||mode==='boss'||mode==='soldier')g.f.hits=(g.f.hits||0)+1;
  if(mode==='hit'){const hc=g.f['hit'+r.id];if(hc&&T(g)-hc<2){toast(`${r.n} are on alert after your last hit. Wait a week.`);return;}if(!useAP())return;g.f['hit'+r.id]=T(g);w=chance(clamp(.45+(crewStr(g)*awayF(g)-r.str)/80,.05,.9));A({heat:8,inv:2});if(w){r.str=Math.max(0,r.str-(r.war?R(5,10):R(3,7))-(g.guns||[]).includes('sniper')*2);r.host=clamp(r.host+15);A({fear:1.5,respect:1,kills:1});t=`You hit their counting house and their best shooter on the same night. ${r.n} is bleeding.`;if(!r.war&&r.host>=80){r.war=true;t+=` They declare war.`;log(`${r.n} declared war on you.`);}t+=checkWipe(g,r);}else{r.host=clamp(r.host+20);t=`They see you coming. `+loseCrew(g,`hitting ${r.n}`);}}
  if(mode==='soldier'){const kc=g.f['kill'+r.id];if(kc&&T(g)-kc<2){toast(`${r.n}'s soldiers are traveling in pairs after the last one. Wait a week.`);return;}
   const p=clamp(.45+(g.s.violence+g.s.street)/2/150-r.str/220+((g.guns||[]).length?.05:0)+(g.guns&&g.guns.includes('mp5')?.05:0),.08,.85);
@@ -1911,7 +1943,7 @@ function economy(){const g=G;if(g.ending)return showEnding();const t=T(g),M=1/52
  const decay=5+g.s.discretion/10+L.fix*1.2+(g.npc.detective.pad?6:0)+g.pol/20+(g.ops.scanner?3:0)+(g.ops.carswap?2:0)+(g.ops.lobbyist?5:0)+(g.emp.includes('media')?6:0)+(g.emp.includes('governor')?8:0)+(g.emp.includes('network')?12:0);
  g.s.heat=clamp(g.s.heat+(L.heatGen*.55+L.flash-decay)*M);if(g.prison)g.s.heat=Math.min(g.s.heat,15);
  const rats=active(g).filter(c=>c.rat).length+g.crew.filter(c=>c.st==='p'&&c.rat).length;
- let di=Math.max(0,g.s.heat-35)/2.5+Math.max(0,g.s.heat-65)*10+rats*(g.emp&&g.emp.includes('intel')?3.5:7)+(g.dirty>500000&&L.laund<50000?3:0)-(g.s.heat<20?5:0)-g.pol/30-(g.npc.judge.owned?2:0);if(!trad(g))di*=1.15;if(di>0&&g.ops.burners)di*=.85;if(di>0&&g.ops.lobbyist)di*=.9;if(di>0&&g.ops.couriers)di*=.8;if(di>0&&g.ops.mole)di*=.75;if(g.ops.exfbi)di-=4;if(di>0&&g.emp.includes('senator'))di*=.5;if(di>0&&g.emp.includes('governor'))di*=.6;if(di>0&&g.emp.includes('whitehouse'))di*=.67;if(di>0&&g.emp.includes('president'))di*=.25;if(g.emp.includes('cia'))di-=4;if(g.emp.includes('intel'))di-=5;if(g.lawyer>=4)di-=g.lawyer-2;if(g.prison)di=-10;
+ let di=Math.max(0,g.s.heat-35)/2.5+Math.max(0,g.s.heat-65)*10+rats*(g.emp&&g.emp.includes('intel')?3.5:7)+(g.dirty>500000&&L.laund<50000?3:0)-(g.s.heat<20?5:0)-g.pol/30-(g.npc.judge.owned?2:0);if(!trad(g))di*=1.15;if(di>0&&g.ops.burners)di*=.85;if(di>0&&g.ops.lobbyist)di*=.9;if(di>0&&g.ops.couriers)di*=.8;if(di>0&&g.ops.mole)di*=.75;if(g.ops.exfbi)di-=4;if(di>0&&g.emp.includes('senator'))di*=.5;if(di>0&&g.emp.includes('governor'))di*=.6;if(di>0&&g.emp.includes('whitehouse'))di*=.67;if(di>0&&g.emp.includes('president'))di*=.25;if(g.emp.includes('cia'))di-=4;if(g.emp.includes('intel'))di-=5;if(g.lawyer>=4)di-=g.lawyer-2;if(di>0&&sty(g)==='biz')di*=.9;if(g.prison)di=-10;
  g.inv=clamp(g.inv+di*M);g.f.vio=(g.f.vio||0)*.99;
  if(g.ops.doctor&&g.s.health<80)g.s.health=clamp(g.s.health+.15);
  for(const c of g.crew){if(c.st==='p'&&c.out&&c.out<=t){c.st='a';c.out=0;notes.push(`${crewName(c)} came home from prison.`);}}
@@ -1927,7 +1959,7 @@ function economy(){const g=G;if(g.ending)return showEnding();const t=T(g),M=1/52
  if(g.mistress)g.mistress.rel=clamp(g.mistress.rel-6*M);
  if(g.dating){pFix(g.dating);g.dating.rel=clamp(g.dating.rel-.35);if(g.dating.rel<12){const p=g.dating;notes.push(`<span class="neg">${p.first} ended it. You stopped showing up.</span>`);log(`${p.first} broke up with you.`);if(p.inv>=2)A({inv:4});g.dating=null;}}
  g.f.gfRisk=Math.max(0,(g.f.gfRisk||0)-.1);
- try{ambTick(g,notes);wireTick(g,notes);if(!(g.news||[]).some(n=>n.t===T(g))&&chance(.3))news(g,fillerNews(g));}catch(e){console.error(e)}
+ try{ambTick(g,notes);wireTick(g,notes);styleTick(g,notes);styleWeek(g);if(!(g.news||[]).some(n=>n.t===T(g))&&chance(.3))news(g,fillerNews(g));}catch(e){console.error(e)}
  if(fam(g)&&g.rank<4){const base=g.tribute==='honest'?1:-1;g.favor=clamp(g.favor+(base+(L.trib>100000?2:0))*M);}
  if(!g.yt)g.yt={inc:0,out:0,h0:g.s.heat,i0:g.inv,notes:[]};g.yt.inc+=inc+Math.max(0,BZ.net);g.yt.out+=out+Math.max(0,-BZ.net);g.yt.notes.push(...notes.map(n=>'Wk '+(g.week+1)+' — '+n));
  g.lastWeek={inc,out,net:inc-out};
@@ -1961,7 +1993,7 @@ function finishWeek(){const g=G;if(g.ending)return showEnding();
 function save(){try{localStorage.setItem('made_save',JSON.stringify(G))}catch(e){}}
 function loadSave(){try{const s=localStorage.getItem('made_save');if(!s)return null;const g=JSON.parse(s);return g&&g.v===4?g:null;}catch(e){return null}}
 
-const VERSION='1.1.0';
+const VERSION='1.2.0';
 /* ================= SOUND ================= */
 /* Everything is synthesized: a slow Sicilian-style minor waltz (mandolin tremolo, low strings, upright bass)
    through a room reverb, and soft, low sound effects (bills riffling, a gunshot with a tail, a string swell). */
@@ -2033,6 +2065,12 @@ function tutCard(g){if(!g.tut||g.tut.off||g.prison)return'';const i=TUT.findInde
  if(i<0)return`<div class="card tut"><div class="ekick">Your first weeks · done</div><div style="margin:4px 0 8px">You know the basics. The rest, you learn the hard way.</div><button class="btn sm gold" data-a="tut" data-x="off">Got it</button></div>`;
  const s=TUT[i];return`<div class="card tut"><div class="row"><div class="ekick sp">Your first weeks · step ${i+1} of ${TUT.length}</div><button class="tutx" data-a="tut" data-x="off" aria-label="Skip the guide">Skip</button></div><div class="tutt">${s.t}</div><div class="muted small" style="margin:2px 0 8px">${s.d}</div><div class="tutbar">${TUT.map((x,k)=>`<i class="${k<i?'d':k===i?'c':''}"></i>`).join('')}</div><button class="btn sm gold" data-a="tut" data-x="go">Show me</button></div>`;}
 function tutAct(x){const g=G;if(!g||!g.tut)return;if(x==='off'){g.tut.off=1;save();return render();}const i=TUT.findIndex(s=>!s.done(g));if(i>=0)TUT[i].go();}
+/* ================= INSTALL AS APP ================= */
+let INSTALLEV=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALLEV=e;});
+function installApp(){if(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)return toast('Made is already installed.',true);
+ if(INSTALLEV){INSTALLEV.prompt();INSTALLEV=null;return;}
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+ info('Install Made',ios?`<p>Put Made on your home screen. It opens full screen, like an app, and your save is safer there.</p><p><b>1.</b> Tap the <b>Share</b> button in Safari (the square with an arrow).<br><b>2.</b> Scroll down and tap <b>Add to Home Screen</b>.<br><b>3.</b> Tap <b>Add</b>.</p>`:`<p>Put Made on your home screen or desktop. It opens in its own window, like an app.</p><p>Open your browser's menu (⋮ or ⋯) and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>`,'Made');}
 /* ================= NEWS ================= */
 const PAPERS={chicago:'The Chicago Evening Star',newyork:'The New York Daily Courier',philly:'The Philadelphia Ledger-Post',boston:'The Boston Evening Post'};
 function news(g,h,big){g.news=g.news||[];g.news.unshift({t:T(g),d:MONOF(g).slice(0,3)+' '+g.year,h,big:big?1:0});if(g.news.length>40)g.news.length=40;if(big)sfx('news');}
@@ -2107,7 +2145,7 @@ function inherit(){const g=G;const k=heirOf(g);if(!k||!g.ending||g.ending.k==='r
  g.crew=g.crew.filter(c=>!(c.first===k.first&&c.last===g.last));let left=0;for(const c of active(g))if(chance(c.loy<50?.45:.15)){c.st='d';left++;}
  if(fam(g)&&g.rank===4&&k.path!=='life'){g.rank=2;}else if(fam(g))g.rank=Math.max(0,g.rank-(k.path==='life'?0:2));
  g.npc.mother={rel:80,alive:!!g.spouse,age:g.age+R(24,30)};g.spouse=null;g.dating=null;g.mistress=null;g.preg=null;g.kids=g.kids.filter(x=>x!==k);g.kids.forEach(x=>{x.uncle=1;});g.kids=[];
- g.f.contract=null;g.f.wireT=T(g);g.wire=null;g.amb=g.amb||{};g.ap=apMax(g);g.goals=g.goals||{};
+ g.f.contract=null;g.f.wireT=T(g);g.wire=null;g.style=null;g.f.sits=0;g.f.hits=0;g.amb=g.amb||{};g.ap=apMax(g);g.goals=g.goals||{};
  const t=`${fatherName} ${g.last} is gone. At the funeral, the men who matter line up to kiss ${k.first}'s cheek, one by one. ${left?`${left} of his father's men don't come; they've already found other work.`:'Every one of his father\'s men is there.'} The feds took their share of the estate. What's left, ${money(cash(g))}, ${allD(g).length} district${allD(g).length!==1?'s':''} and a name, is his.`;
  log(`Generation ${g.gen}: ${k.first} ${g.last} takes over.`);news(g,`New generation: ${k.first} ${g.last} steps into his father's shoes`,1);
  $('#hdr').classList.remove('hidden');$('#dock').classList.remove('hidden');TAB='life';SUB.life='week';save();render();info(`The ${['','','Second','Third','Fourth','Fifth','Sixth'][g.gen]||g.gen+'th'} Generation`,t,'Succession');}
@@ -2204,6 +2242,75 @@ const ERA=[{y:2018,k:'gambling',m:.6,why:'legal sports betting'},{y:2015,k:'prot
 const eraMul=(g,k)=>{let m=1;for(const e of ERA)if(e.k===k&&g.year>=e.y)m*=e.m;return m;};
 
 EV.push(cmEV);
+
+
+/* ================= BOSS STYLE ================= */
+const STYLES={
+ biz:{n:'The Businessman',k:'Businessman',d:'You run the family like a company. Money over blood.',perks:['Legal business profit +20%','Laundering loses only 5%','Federal case grows 10% slower']},
+ dip:{n:'The Peacemaker',k:'Peacemaker',d:'You settle things at a table, not in a ditch. They respect you for it.',perks:['Sit-downs and negotiations cost 30% less and work more often','Rival families calm down faster','Crew loyalty slowly rises; Commission standing rises']},
+ brute:{n:'The Butcher',k:'Butcher',d:'You don\'t talk. People learn that fast.',perks:['Rivals attack you less often','Hits, wars and intimidation succeed more','Protection and extortion pay 15% more','But: heat builds and your crew fears you more than it loves you']}};
+const sty=g=>g&&g.style;
+function styleScores(g){const kills=g.kills||0,sits=(g.f&&g.f.sits)||0,biz=(g.biz||[]).length;
+ return{biz:biz*5+g.s.business*.6+(g.clean>g.dirty?8:0),dip:sits*6+g.s.charisma*.45+((g.f&&g.f.favDone)||0)*2-kills*3,brute:kills*6+g.s.violence*.5+g.s.fear*.3+((g.f&&g.f.hits)||0)*4};}
+function styleTick(g,notes){if(g.age<24)return;const sc=styleScores(g),best=Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0];
+ if(sc[best]<40)return;const cur=g.style;if(cur===best)return;if(cur&&sc[best]<sc[cur]*1.15)return;
+ g.style=best;const S=STYLES[best];notes.push(`<span class="pos">The street has a name for you now: <b>${S.n}</b>. ${S.d}</span>`);log(`Became known as ${S.n}.`);news(g,`Underworld sources call ${pname(g)} "${S.n.replace(/^The /,'the ')}"`,1);toast(`You're known as ${S.n}`,true);}
+function styleWeek(g){const s=sty(g);if(!s||g.prison)return;
+ if(s==='dip'){for(const r of liveR(g))if(!r.war)r.host=clamp(r.host-.35);for(const c of active(g))c.loy=clamp(c.loy+.08);if(g.f.cst!=null)g.f.cst=clamp(g.f.cst+.08);}
+ if(s==='brute'){g.s.fear=clamp(g.s.fear+.08);g.s.heat=clamp(g.s.heat+.25);for(const c of active(g))c.loy=clamp(c.loy-.03);}}
+const styleRk=(g,k)=>sty(g)==='brute'&&['protection','loansharking','extortion','shakedown'].includes(k)?1.15:1;
+function styleCard(g){const s=sty(g),sc=styleScores(g);const bars=Object.entries(STYLES).map(([k,v])=>`<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span class="small" style="width:96px;color:${s===k?'var(--gd)':'var(--mu)'}">${v.k}</span><span style="flex:1;height:5px;background:#24262b;border-radius:3px;overflow:hidden"><i style="display:block;height:100%;width:${Math.max(3,Math.min(100,sc[k]))}%;background:${s===k?'var(--gd)':'#5b5a55'}"></i></span></div>`).join('');
+ return`<div class="card"><div class="row"><b class="sp">Your reputation</b>${s?`<span class="tag g">${STYLES[s].n}</span>`:'<span class="muted small">Not settled yet</span>'}</div>
+ <div class="muted small" style="margin:4px 0 6px">${s?STYLES[s].d:'How you handle problems decides what they call you. Build legal businesses, settle things at sit-downs, or answer everything with violence.'}</div>${bars}
+ ${s?`<div style="margin-top:8px">${STYLES[s].perks.map(p=>`<div class="small" style="margin:2px 0">${p.startsWith('But')?'<span style="color:#e08a82">▲</span>':'<span style="color:var(--gd)">◆</span>'} ${p}</div>`).join('')}</div>`:''}</div>`;}
+
+/* ================= THE DETECTIVE ================= */
+const DETN=['Sal Romano','Frank Doherty','Ray Kowalski','Tom Brennan','Lou Esposito','Walt Harmon'];
+const detName=g=>g.det?`Detective ${g.det.n}`:'';
+const detEVs=[
+{id:'det1',force:4,cd:0,cond:g=>!g.det&&!g.prison&&g.age>=19&&(g.s.heat>20||g.inv>10),title:'A Man in a Raincoat',kick:'The Detective',
+ text:g=>{g.det={n:pick(DETN),stage:1,rel:50,t:T(g)};return`He's waiting by your car when you come out of the diner. Rumpled raincoat, cheap cigar, eyes that don't miss anything.\n\n"${g.first} ${g.last}. I'm ${detName(g)}. I've got a file on you. It's thin now." He taps your windshield. "It won't stay thin."`},
+ ch:[{t:'Be polite',s:'Nothing to hide, officer',f:g=>{g.det.rel=65;A({discretion:1});return`You thank him for his service. He laughs. "Smart. The dumb ones mouth off." He walks away slowly, like a man who has all the time in the world.`;}},
+  {t:'Tell him to get lost',f:g=>{g.det.rel=25;A({respect:2,heat:4});return`"Get off my car." He smiles like you just gave him a present. "We'll talk again, ${g.first}. For years."`;}},
+  {t:'Slip him an envelope',s:'Some cops can be bought',p:()=>.45,f:(g,w)=>{A({cash:-sc(g,3000)});if(w){g.det.bought=1;g.det.rel=70;return`He weighs the envelope in his hand and puts it in his raincoat without a word. You own a detective. For now.`;}g.det.rel=10;A({heat:8,inv:4});return`He drops it on the hood. "Attempted bribery of a police officer. I'll remember this." He does.`;}}]},
+{id:'det2',force:3,cd:0,cond:g=>g.det&&g.det.stage===1&&!g.prison&&T(g)-g.det.t>156,title:'The Parking Garage',kick:'The Detective',
+ text:g=>{g.det.stage=2;g.det.t=T(g);const fr=g.det.bought||g.det.rel>=60;return fr?`${detName(g)} is older now, grayer. He finds you on the third level of a parking garage.\n\n"Off the record: the feds are building something. Somebody close to you is talking. I don't like the feds in my city any more than you do."`:`${detName(g)} again. Grayer, angrier. He's been promoted, and he's brought friends.\n\n"Search warrant, ${g.first}. Your car, your house, your mother's house. Take your time reading it."`},
+ ch:[{t:g=>g.det.bought||g.det.rel>=60?'Listen to him':'Call your lawyer',f:g=>{if(g.det.bought||g.det.rel>=60){A({inv:-12});const r=active(g).find(c=>c.rat);if(r){r.rat=false;r.st='d';return`He gives you a name: ${crewName(r)}. By the weekend, ${r.first} is gone and the feds' case has a hole in it.`;}return`He tells you which phones are tapped. You change every one of them. The federal case stalls.`;}A({heat:10,inv:8,cash:-sc(g,8000)});return`They tear the house apart for nine hours. They find nothing useful, but your neighbors watched the whole thing.`;}},
+  {t:'Ask him what he wants',f:g=>{g.det.rel=clamp(g.det.rel+10);A({charisma:1});return`"What I want," he says, "is to retire with a clean conscience. You're making that hard." He leaves, but something has changed between you.`;}}]},
+{id:'det3',force:3,cd:0,cond:g=>g.det&&g.det.stage===2&&!g.prison&&T(g)-g.det.t>208,title:'Captain Now',kick:'The Detective',
+ text:g=>{g.det.stage=3;g.det.t=T(g);g.det.cap=1;return`The newspaper says ${detName(g).replace('Detective','Captain')} now runs the organized-crime unit for the whole city. Your old friend. Or your old enemy.`},
+ ch:[{t:g=>g.det.bought?`Keep him on the payroll · ${money(sc(g,40000))} a year`:'Send congratulations',f:g=>{if(g.det.bought){g.det.pay=1;A({cash:-sc(g,40000)});return`An envelope at Christmas, another at Easter. The organized-crime unit somehow never gets to your neighborhood.`;}if(g.det.rel>=60){A({heat:-8});return`A bottle of good scotch with a card that just says "Congratulations." He sends back a note: "Don't make me regret anything."`;}A({heat:6});return`He sends the flowers back with a note: "Nice try."`;}},
+  {t:'Make him disappear',s:'Killing a police captain. The whole city will come down on you.',p:g=>clamp(crewStr(g)/200,.15,.7),f:(g,w)=>{if(w){g.det.dead=1;A({fear:15,heat:40,inv:25,kills:1});g.f.hits=(g.f.hits||0)+1;news(g,`Police captain found dead; city vows "relentless" manhunt`,1);return`They find him in his car by the reservoir. The city loses its mind. You never sleep easy again.`;}A({heat:30,inv:30});return`The shooter misses. Now a police captain knows exactly who sent him.`;}}]},
+{id:'det4',force:3,cd:0,cond:g=>g.det&&g.det.stage===3&&!g.det.dead&&!g.prison&&T(g)-g.det.t>260,title:'The Last Conversation',kick:'The Detective',
+ text:g=>{g.det.stage=4;return`${detName(g).replace('Detective','Captain')} is retiring. Forty years on the job. You get an invitation to the party at the Knights of Columbus hall, hand-addressed.\n\nAt the bottom, in his handwriting: "Come or don't. Either way, I won."`},
+ ch:[{t:'Go to the party',f:g=>{g.det.end='party';A({respect:6,heat:-10});return`You stand at the back. Cops stare. At the end of the night, he raises his glass in your direction, just slightly. Two old men who spent their lives circling each other.`;}},
+  {t:'Send a gift and stay away',f:g=>{g.det.end='gift';A({heat:-5});return`A box of cigars, the good ones. The card says: "We both made it." He keeps the card.`;}},
+  {t:'Let him write his book',s:'He wants to tell the story. Your story.',f:g=>{g.det.end='book';A({respect:10,inv:6});news(g,`Retired captain's memoir names city's "untouchable" mob boss`,1);return`The book is a bestseller. You're the villain, and the most interesting man in it. Respect on the street triples. So does the feds' reading list.`;}}]}];
+
+/* ================= THE SON WHO WANTS OUT ================= */
+const sonEV={id:'sonOut',force:3,cd:3,cond:g=>!g.prison&&g.kids.some(k=>k.sex==='m'&&k.age>=17&&k.age<=24&&!k.asked&&!k.dead),title:'Your Son Wants Out',kick:'Family',
+ text:g=>{const k=g.kids.find(k=>k.sex==='m'&&k.age>=17&&k.age<=24&&!k.asked&&!k.dead);k.asked=1;g.y.son=k.first;const r=liveR(g)[0];g.y.sonR=r&&r.id;
+  return`${k.first} asks you to take a walk with him. He's ${k.age}. He has your eyes and his mother's temper.\n\n"I got into medical school, Pop. I don't want this life. I don't want to end up like you, looking over my shoulder at every red light."${r?`\n\nAnd there's something else: he's in love with the daughter of ${r.boss}, the boss of ${r.n}.`:''}`},
+ ch:[{t:'Let him go',s:'He goes straight. Safer for him, harder on your legacy.',f:g=>{const k=g.kids.find(x=>x.first===g.y.son);if(k){k.path='straight';k.rel=clamp((k.rel||70)+20);}A({respect:-2,heat:-3});if(g.spouse)g.spouse.rel=clamp(g.spouse.rel+15);return`You hug him for a long time. "Be better than me." His mother cries at the kitchen table, from relief.`;}},
+  {t:'Bring him into the family',s:'Blood is blood. He may never forgive you.',f:g=>{const k=g.kids.find(x=>x.first===g.y.son);if(k){k.path='life';k.rel=clamp((k.rel||70)-30);k.bitter=1;}A({respect:3});if(g.spouse)g.spouse.rel=clamp(g.spouse.rel-20);return`"Everything you have, this family paid for. And this family is what you'll be." He stops talking to you for a month. Then he starts showing up at the social club. He's good at it. That scares you more.`;}},
+  {t:'Bless the marriage',s:'Peace with a rival family, through your son.',req:g=>!!rival(g,g.y.sonR),why:'No rival family',f:g=>{const k=g.kids.find(x=>x.first===g.y.son);const r=rival(g,g.y.sonR);if(k)k.rel=clamp((k.rel||70)+25);if(r){r.war=false;r.host=5;r.ally=1;}A({respect:5,charisma:1});g.f.sits=(g.f.sits||0)+2;news(g,`Two crime families joined by wedding, sources say`,1);return`The wedding is the biggest the neighborhood has seen in thirty years. ${r?r.boss:'Their boss'} dances with your wife. For as long as the marriage holds, so does the peace.`;}}]};
+const sonLater={id:'sonBitter',force:2,cd:5,cond:g=>!g.prison&&g.kids.some(k=>k.bitter&&k.age>=28)&&chance(.08),title:'The Son You Made',kick:'Family',
+ text:g=>{const k=g.kids.find(k=>k.bitter);k.bitter=0;g.y.son=k.first;return`${k.first} runs his own crew now. People say he's harder than you were. At your birthday dinner, he says it quietly, so only you can hear: "You never asked what I wanted. Not once."`},
+ ch:[{t:'Apologize',f:g=>{const k=g.kids.find(x=>x.first===g.y.son);if(k)k.rel=clamp(k.rel+30);A({respect:-1});return`It's the hardest thing you've ever said. He doesn't answer. But he calls you on Sunday, for the first time in years.`;}},
+  {t:'"You turned out fine."',f:g=>{const k=g.kids.find(x=>x.first===g.y.son);if(k)k.rel=clamp(k.rel-20);return`He laughs, and it's your laugh, and that's the worst part.`;}}]};
+EV.push(...detEVs,sonEV,sonLater);
+
+/* ================= THE FUNERAL ================= */
+function funeral(g){const k=g.ending.k,dead=['whacked','shot','wounds','heart','diedInside','oldage'].includes(k);
+ const loyal=active(g).filter(c=>c.loy>=60).length,crewN=active(g).length,kids=g.kids.filter(x=>!x.dead),s=sty(g);const L=[];
+ if(g.spouse)L.push(g.spouse.rel>=50?`${g.spouse.first} in black, held up by her sisters. She never let go of your rosary.`:`${g.spouse.first} came, sat in the back, and left before the burial.`);
+ if(kids.length){const sons=kids.filter(x=>x.sex==='m'),avg=kids.reduce((a,x)=>a+(x.rel||60),0)/kids.length;L.push(avg>=60?`Your children carried you. ${sons[0]?sons[0].first+' gave the eulogy and didn\'t make it to the end.':''}`:`Your children stood apart from each other, and from the casket.`);}
+ L.push(crewN?(loyal>=crewN/2?`${loyal} of your men, in their best suits, faces like stone.`:`Your crew showed up. A few of them were already looking at who comes next.`):`Hardly anyone from the life came. You'd outlived them, or outlasted them.`);
+ const R0=liveR(g);if(R0.length)L.push(s==='dip'?`Every family in the city sent flowers. Two of the bosses came in person.`:s==='brute'?`The other families sent flowers, the biggest arrangements money can buy. Nobody wanted to be the one who didn't.`:`${R0.filter(r=>r.host<50).length} of the ${R0.length} families sent flowers.`);
+ if(g.det)L.push(g.det.dead?`Nobody mentioned ${detName(g)}. Everybody was thinking about him.`:g.det.end==='party'||g.det.end==='gift'?`An old man in a raincoat stood across the street from the church. He took off his hat when the casket came out.`:g.det.end==='book'?`Somebody left a copy of a certain bestseller on the casket.`:`Across the street, a man in a raincoat watched the whole thing, writing in a notebook.`);
+ L.push(g.inv>40?`Two cars with government plates idled at the cemetery gate, photographing everyone who came.`:`The neighborhood lined the street. ${g.s.respect>=70?'Shop owners closed for the day.':''}`);
+ const words=s==='biz'?`"He signed the checks for half this city," someone said. "Nobody ever saw him raise his voice. They never had to."`:s==='dip'?`"He settled more wars over lunch than most men fought," an old boss said. "This city was quieter because of him."`:s==='brute'?`Nobody cried. Everybody came, to make sure.`:`"He was what he was," someone said. Nobody argued.`;
+ return`<div class="sec">${dead?'The funeral':'What they say about you'}</div><div class="card"><div style="font-family:var(--serif);font-style:italic;color:#d9d3c6;line-height:1.6;font-size:15px">${(dead?L:L.slice(1)).map(x=>`<p style="margin:0 0 8px">${x}</p>`).join('')}<p style="margin:10px 0 0;color:var(--gd)">${words}</p></div></div>`;}
 
 /* ================= RENDER ================= */
 /* ================= BACKSTORY ================= */
@@ -2352,6 +2459,7 @@ function vLife(g){const L=ledger(g,false);ensureStory(g);favRefresh(g);const sub
  if(sub==='legacy'){const lp=legacyNow(g),done=AMB.filter(a=>(g.amb||{})[a.k]);
   h+=`<div class="card row"><div class="sp"><div class="muted small">Legacy score${g.gen>1?` · generation ${g.gen}`:''}</div><div class="serif" style="font-size:28px">${lp}</div></div><div style="text-align:right" class="small muted">Ambitions ${done.length}/${AMB.length}<br>Achievements ever ${achCount()}</div></div>
   <div class="muted small" style="margin:-2px 2px 10px">Money stops mattering eventually. What's left is what they say about you. Ambitions add legacy, give rewards, and count toward achievements that unlock stronger starts for future lives.</div>
+  ${styleCard(g)}
   ${g.dyn?`<div class="card small"><b>The family line</b>${g.dyn.names.map(n=>`<div class="muted">· ${esc(n)}</div>`).join('')}<div>· ${esc(g.first)} (now, ${g.age})</div></div>`:''}
   ${inCommission(g)||g.f.cst!=null?`<div class="card"><div class="row"><b class="sp">The Commission</b>${g.f.chair?'<span class="tag g">Chairman</span>':''}</div>${st2('Standing',g.f.cst??50,'#d7b57a')}<div class="muted small" style="margin-top:4px">${inCommission(g)?'The bosses meet every three months. Low standing makes every family more hostile; high standing calms them.':'You get a seat at the table once you run a family with four or more districts.'}</div></div>`:''}
   <div class="sec">Ambitions</div><div class="card" style="padding:4px 12px">${AMB.map(a=>{const d=(g.amb||{})[a.k];return`<div class="advi" style="cursor:default"><span>${d?'<b style="color:var(--gd)">★</b>':'<span class="muted">☆</span>'} ${a.n}<br><small class="muted">+${a.lp} legacy · ${rwText(a.rw)}${HOF().ach[a.k]&&!d?' · done in a past life':''}</small></span></div>`;}).join('')}</div>`;}
@@ -2518,11 +2626,12 @@ function renderTitle(){$('#hdr').classList.add('hidden');$('#dock').classList.ad
   <p class="tag2">Start with nothing at sixteen, or kiss a ring at twenty-one. Forty years. Four cities. A family that either takes you in or buries you.</p>
   ${sv?`<button class="tbtn gold" data-a="cont"><b>Continue</b><span>${esc(sv.first+' '+sv.last)} · age ${sv.age}${sv.famName?' · '+esc(sv.famName.replace(/^the /,'The ')):''}</span></button>`:''}
   <button class="tbtn ${sv?'':'gold'}" data-a="setup"><b>Begin a new life</b><span>Choose your city, your blood, your start</span></button>
-  <button class="tbtn" data-a="hof"><b>Hall of Fame</b><span>${HOF().lives.length} lives · ${achCount()} achievements · world leaderboard</span></button>
-  <a class="tbtn" href="https://madelifesim.com/coffee" target="_blank" rel="noopener" style="display:block;text-decoration:none;text-align:center;color:#ece3cf"><b>☕ Keep Made ad-free</b><span>Free forever, thanks to players like you</span></a>
-  <a class="tbtn" href="https://madelifesim.com/discord" target="_blank" rel="noopener" style="display:block;text-decoration:none;text-align:center;color:#ece3cf"><b>Join the Discord</b><span>Leaderboard contests, tips and updates</span></a>
-  <button class="tlink" data-a="import">Load from a save code</button>
-  <div class="omerta">Omertà · For mature players · v${VERSION}</div>
+  <div class="trow">
+   <button class="tchip" data-a="hof"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v2a4 4 0 0 0 4 4M19 5h2v2a4 4 0 0 1-4 4M12 13v4M8 20h8"/></svg><span>Hall of Fame</span></button>
+   <a class="tchip" href="https://madelifesim.com/discord" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Discord</span></a>
+   <a class="tchip" href="https://madelifesim.com/coffee" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3"/></svg><span>Keep it free</span></a>
+  </div>
+  <div class="tfoot"><button data-a="import">Load save code</button><i>·</i><button data-a="install">Install app</button><i>·</i><span>Omertà · v${VERSION}</span></div>
  </div></div>`;}
 
 const MODELS={trad:{n:'Traditional Cosa Nostra',d:'Made men, omertà, no drugs (officially). Italian blood only. Unions and construction pay more.'},modern:{n:'Modern Syndicate',d:'Open membership, flexible rules. Drugs and cyber-fraud pay more. Federal tech catches more.'}};
@@ -2573,7 +2682,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'ppl':{const[k,v]=x.split(':');return people(k,v);}
  case'mist':return people('mist',x);
  case'buy':{const[k,t]=x.split(':');return buyLife(k,+t);}
- case'gun':return buyGun(x);case'ff':return ffStart();case'tut':return tutAct(x);case'wire':return wireAct(x);case'heir':return inherit();case'lbpost':return lbPost();case'hof':return renderHOF();case'sndm':return menu('Sound',`Music is a slow Italian mob theme on loop. Sound effects play for cash, gunfire, wins and losses. Made v${VERSION}.`,[{t:`Music: ${SND.music?'on':'off'}`,s:SND.music?'Tap to turn off':'Tap to turn on',f:()=>{setMusic(!SND.music);render();return null;}},{t:`Sound effects: ${SND.on?'on':'off'}`,s:SND.on?'Tap to turn off':'Tap to turn on',f:()=>{setSfx(!SND.on);render();return null;}}]);case'fort':return buyFort(x);case'pt':return partnerAct(x);case'bz':return bizAct(x);case'bzbuy':return bizBuy(x);case'bzall':BIZALL=true;render();return;case'city':return goCity(x);case'expand':return expandMenu();case'heat':return heatOp(x);case'inv':return lawOp(x);case'save':save();toast('Saved.',true);return;case'export':return exportModal();case'import':return importModal();case'loadcode':return loadCode();case'copysave':{const t=$('#savecode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Copied.',true),()=>{t.select();toast('Select all and copy it manually.');});}catch(e){t.select();toast('Select all and copy it manually.');}return;}case'closerk':{const[id,k]=x.split(':');return closeRacket(+id,k);}case'op':return buyOp(x);case'emp':return buyEmp(x);
+ case'gun':return buyGun(x);case'ff':return ffStart();case'install':return installApp();case'tut':return tutAct(x);case'wire':return wireAct(x);case'heir':return inherit();case'lbpost':return lbPost();case'hof':return renderHOF();case'sndm':return menu('Sound',`Music is a slow Italian mob theme on loop. Sound effects play for cash, gunfire, wins and losses. Made v${VERSION}.`,[{t:`Music: ${SND.music?'on':'off'}`,s:SND.music?'Tap to turn off':'Tap to turn on',f:()=>{setMusic(!SND.music);render();return null;}},{t:`Sound effects: ${SND.on?'on':'off'}`,s:SND.on?'Tap to turn off':'Tap to turn on',f:()=>{setSfx(!SND.on);render();return null;}}]);case'fort':return buyFort(x);case'pt':return partnerAct(x);case'bz':return bizAct(x);case'bzbuy':return bizBuy(x);case'bzall':BIZALL=true;render();return;case'city':return goCity(x);case'expand':return expandMenu();case'heat':return heatOp(x);case'inv':return lawOp(x);case'save':save();toast('Saved.',true);return;case'export':return exportModal();case'import':return importModal();case'loadcode':return loadCode();case'copysave':{const t=$('#savecode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Copied.',true),()=>{t.select();toast('Select all and copy it manually.');});}catch(e){t.select();toast('Select all and copy it manually.');}return;}case'closerk':{const[id,k]=x.split(':');return closeRacket(+id,k);}case'op':return buyOp(x);case'emp':return buyEmp(x);
  case'found':return found();
  case'charity':return charity();case'vac':return vacation();case'launder':return launder();
  case'big':return bigMove(x);
