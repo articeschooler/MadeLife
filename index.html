@@ -629,7 +629,7 @@ Object.assign(EMP,{
  cia:{late:1,n:'A friend at the CIA',c:900000000,u:60000000,pol:10,d:'A deputy director who owes you. National-security letters make federal files disappear. The case shrinks every week.'},
  scotus:{late:1,n:'A Supreme Court justice',c:1200000000,u:25000000,pol:20,resp:8,d:'Lifetime appointment, lifetime gratitude. If you\'re ever indicted, your odds at trial jump a lot.'},
  oil:{late:1,n:'Oil fields in West Texas',c:1500000000,i:270000000,l:150000000,resp:15,d:'Pumpjacks to the horizon. Oil money is the cleanest money there is.'},
- president:{late:1,need:'whitehouse',n:'The President on your payroll',c:2000000000,u:150000000,pol:60,resp:30,d:'The most powerful man in the world takes your calls. The federal case barely grows, you can buy a presidential pardon, and running from an indictment gets far easier. He costs $150M a year, he has to win re-election every four years, and you need Access to the White House first.'},
+ president:{late:1,need:'whitehouse',n:'The President on your payroll',c:2000000000,u:150000000,pol:60,resp:30,d:'The most powerful man in the world takes your calls. Your heat drops by 4 every week, the federal case barely grows, you can buy a presidential pardon, and running from an indictment gets far easier. He costs $150M a year, he has to win re-election every four years, and you need Access to the White House first.'},
  wallst:{late:1,n:'A Wall Street bank',c:3000000000,i:540000000,l:1000000000,pol:25,resp:20,d:'Launders a billion a year through trading desks nobody understands.'},
  olympics:{late:1,n:'Bring the Olympics to your city',c:5000000000,i:900000000,h:8,pol:30,resp:40,d:'Stadiums, villages, highways: every concrete pour and every contract runs through you.'},
  nation:{late:1,n:'Your own island nation',c:10000000000,u:200000000,resp:50,d:'A flag, a seat at the UN and no extradition treaty. If you\'re ever indicted, running always works.'}
@@ -1970,7 +1970,7 @@ function economy(){const g=G;if(g.ending)return showEnding();const t=T(g),M=1/52
  if(g.mistress)g.mistress.rel=clamp(g.mistress.rel-6*M);
  if(g.dating){pFix(g.dating);g.dating.rel=clamp(g.dating.rel-.35);if(g.dating.rel<12){const p=g.dating;notes.push(`<span class="neg">${p.first} ended it. You stopped showing up.</span>`);log(`${p.first} broke up with you.`);if(p.inv>=2)A({inv:4});g.dating=null;}}
  g.f.gfRisk=Math.max(0,(g.f.gfRisk||0)-.1);
- try{ambTick(g,notes);wireTick(g,notes);styleTick(g,notes);styleWeek(g);if(!(g.news||[]).some(n=>n.t===T(g))&&chance(.3))news(g,fillerNews(g));}catch(e){console.error(e)}
+ try{ambTick(g,notes);wireTick(g,notes);styleTick(g,notes);styleWeek(g);if(g.emp.includes('president')&&!g.prison)g.s.heat=clamp(g.s.heat-4);if(!(g.news||[]).some(n=>n.t===T(g))&&chance(.3))news(g,fillerNews(g));}catch(e){console.error(e)}
  if(fam(g)&&g.rank<4){const base=g.tribute==='honest'?1:-1;g.favor=clamp(g.favor+(base+(L.trib>100000?2:0))*M);}
  if(!g.yt)g.yt={inc:0,out:0,h0:g.s.heat,i0:g.inv,notes:[]};g.yt.inc+=inc+Math.max(0,BZ.net);g.yt.out+=out+Math.max(0,-BZ.net);g.yt.notes.push(...notes.map(n=>'Wk '+(g.week+1)+' — '+n));
  g.lastWeek={inc,out,net:inc-out};
@@ -2007,7 +2007,7 @@ function loadSave(){try{const s=localStorage.getItem('made_save');if(!s)return n
 
 function syncHH(){const h=document.getElementById('hdr');if(h&&!h.classList.contains('hidden'))document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');}
 window.addEventListener('resize',()=>requestAnimationFrame(syncHH));
-const VERSION='1.4.1';
+const VERSION='1.4.2';
 /* ================= SOUND ================= */
 /* Everything is synthesized: a slow Sicilian-style minor waltz (mandolin tremolo, low strings, upright bass)
    through a room reverb, and soft, low sound effects (bills riffling, a gunshot with a tail, a string swell). */
