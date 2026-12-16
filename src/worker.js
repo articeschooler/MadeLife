@@ -29,6 +29,21 @@ export default {
       if (!(await okKey(url.searchParams.get('key')))) return new Response('Not found', { status: 404 });
       return new Response(STATS_PAGE, { headers: { 'content-type': 'text/html;charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
     }
+    if (url.pathname === '/api/weekly') {
+      const nowWk = Math.floor((Date.now() / 86400000 + 3) / 7);
+      if (req.method === 'GET') { const wk = num(url.searchParams.get('w'), 0, 99999, nowWk); return J((await env.SCORES.get('wk:' + wk, 'json')) || []); }
+      if (req.method !== 'POST') return J({ error: 'method' }, 405);
+      const ip = req.headers.get('cf-connecting-ip') || 'x';
+      if (await env.SCORES.get('rl:' + ip)) return J({ error: 'slow down' }, 429);
+      await env.SCORES.put('rl:' + ip, '1', { expirationTtl: 60 });
+      let b; try { b = await req.json(); } catch { return J({ error: 'bad json' }, 400); }
+      const wk = num(b.w, 0, 99999, -1); if (wk !== nowWk && wk !== nowWk - 1) return J({ error: 'wrong week' }, 400);
+      const e = { name: clean(b.name, 40) || 'Anonymous', lg: num(b.lg, -1000, 20000), nw: num(b.nw, -1e13, 1e15), age: num(b.age, 16, 110), end: clean(b.end, 40), at: Date.now() };
+      const list = (await env.SCORES.get('wk:' + wk, 'json')) || [];
+      list.push(e); list.sort((a, c) => c.lg - a.lg);
+      await env.SCORES.put('wk:' + wk, JSON.stringify(list.slice(0, 100)), { expirationTtl: 60 * 86400 });
+      return J({ ok: true, rank: list.indexOf(e) + 1 });
+    }
     if (url.pathname !== '/api/scores') return env.ASSETS.fetch(req);
     if (req.method === 'GET') return J((await env.SCORES.get('top', 'json')) || []);
     if (req.method !== 'POST') return J({ error: 'method' }, 405);
@@ -56,6 +71,13 @@ const dayOf = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/
 
 // One global counter. A "person" is every browser ID and network address that have been seen together:
 // the same browser on wifi and cellular counts once, and a phone and laptop on the same home network count once.
+function groups(pairs) {
+  const p = new Map(), f = x => { while (p.get(x) !== x) { p.set(x, p.get(p.get(x))); x = p.get(x); } return x; };
+  const add = x => { if (!p.has(x)) p.set(x, x); };
+  for (const r of pairs) { const a = 's:' + r.sid, b = 'i:' + r.iph; add(a); add(b); const ra = f(a), rb = f(b); if (ra !== rb) p.set(ra, rb); }
+  const days = new Map(); for (const r of pairs) { const k = f('s:' + r.sid); if (!days.has(k)) days.set(k, new Set()); days.get(k).add(r.day); }
+  return days;
+}
 function people(pairs) {
   const p = new Map(), f = x => { while (p.get(x) !== x) { p.set(x, p.get(p.get(x))); x = p.get(x); } return x; };
   const add = x => { if (!p.has(x)) p.set(x, x); };
@@ -86,7 +108,9 @@ export class Counter extends DurableObject {
     const byDay = new Map(); for (const r of all) { if (!byDay.has(r.day)) byDay.set(r.day, []); byDay.get(r.day).push(r); }
     const days = [...byDay.keys()].sort().reverse().slice(0, 30).map(day => ({ day, n: people(byDay.get(day)) }));
     const today = (days.find(d => d.day === dayOf(now)) || { n: 0 }).n;
-    return J({ live, hour, today, total: people(all), days, at: now });
+    const g = groups(all), td = dayOf(now);
+    let back = 0, backToday = 0; for (const ds of g.values()) { if (ds.size >= 2) back++; if (ds.has(td) && ds.size >= 2) backToday++; }
+    return J({ live, hour, today, total: people(all), back, backToday, days, at: now });
   }
 }
 
@@ -97,9 +121,9 @@ h1{font:700 26px Georgia,serif;margin:0 0 4px}.m{color:#8f877a;font-size:12.5px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#5fbf73;margin-right:6px;animation:p 2s infinite}@keyframes p{50%{opacity:.35}}
 table{width:100%;border-collapse:collapse;font-size:14px}td{padding:7px 0;border-bottom:1px solid #22242a}td:last-child{text-align:right;color:#d7b57a}</style></head>
 <body><main><h1>Made · players</h1><div class="m">Private. Updates every 20 seconds. Unique people: the same person on several devices or networks counts once.</div>
-<div class="big"><div class="c"><span><i class="dot"></i>Playing now</span><b id="live">–</b></div><div class="c"><span>Last hour</span><b id="hour">–</b></div><div class="c"><span>Today</span><b id="today">–</b></div><div class="c"><span>All time</span><b id="total">–</b></div></div>
+<div class="big"><div class="c"><span><i class="dot"></i>Playing now</span><b id="live">–</b></div><div class="c"><span>Last hour</span><b id="hour">–</b></div><div class="c"><span>Today</span><b id="today">–</b></div><div class="c"><span>All time</span><b id="total">–</b></div><div class="c"><span>Came back</span><b id="back">–</b></div><div class="c"><span>Came back today</span><b id="backToday">–</b></div></div><div class="m" style="margin:-10px 0 16px">"Came back" = people who played on 2 or more different days.</div>
 <div class="m" style="margin-bottom:6px">Players per day (Chicago time)</div><table id="days"></table><div class="m" id="at" style="margin-top:12px"></div></main>
 <script>const k=new URLSearchParams(location.search).get('key');async function go(){try{const r=await fetch('/api/stats?key='+encodeURIComponent(k),{cache:'no-store'});const d=await r.json();
-for(const x of ['live','hour','today','total'])document.getElementById(x).textContent=d[x];
+for(const x of ['live','hour','today','total','back','backToday'])document.getElementById(x).textContent=d[x];
 document.getElementById('days').innerHTML=d.days.map(x=>'<tr><td>'+x.day+'</td><td>'+x.n+'</td></tr>').join('')||'<tr><td>No players yet</td><td></td></tr>';
 document.getElementById('at').textContent='Updated '+new Date(d.at).toLocaleTimeString();}catch(e){document.getElementById('at').textContent='Could not load. Retrying…';}}go();setInterval(go,20000);</script></body></html>`;

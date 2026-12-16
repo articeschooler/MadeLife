@@ -292,7 +292,7 @@ body:has(.title2) #ver,body:has(.end) #ver,body:has(.setup2) #ver{display:none}
 .tutbar{display:flex;gap:4px;margin-bottom:10px}.tutbar i{flex:1;height:3px;border-radius:2px;background:#2b2a26}.tutbar i.d{background:var(--gd)}.tutbar i.c{background:#8a7546}
 #endy.pulse{animation:pulse .6s ease-in-out 4}@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(201,163,91,.45)}}
 /* refined mobile title */
-.trow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:420px;margin:2px auto 12px}
+.trow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:420px;margin:2px auto 12px}
 .tchip{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 4px 9px;border:1px solid var(--ln);border-radius:8px;background:rgba(18,20,24,.85);color:#d8cfbd;text-decoration:none;font-size:11.5px;letter-spacing:.3px;min-height:58px;justify-content:center}
 .tchip svg{width:20px;height:20px;fill:none;stroke:#c9a660;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .tchip:active,.tbtn:active{transform:scale(.98)}
@@ -314,6 +314,7 @@ body:has(.title2) #ver,body:has(.end) #ver,body:has(.setup2) #ver{display:none}
 /* mobile touch polish */
 button,a,.act,.srow,.choice{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button,.act,.tbtn,.tchip,.srow{-webkit-user-select:none;user-select:none}
+.coming{border-color:#3a3428;padding:10px 12px}.coming .small b{color:#e5d6b4;font-weight:600}
 </style>
 </head>
 <body>
@@ -651,6 +652,8 @@ function log(t){G.log.unshift({y:MONOF(G).slice(0,3)+' '+G.year,t});if(G.log.len
 function spend(n){const d=Math.min(G.dirty,n);G.dirty-=d;n-=d;G.clean-=n;}
 function spendClean(n){const c=Math.min(G.clean,n);G.clean-=c;const d=n-c;G.dirty-=d;return d;}
 function A(o){const g=G;for(const k in o){let v=o[k];if(!v)continue;
+ if(v>0&&(k==='heat'||k==='inv'))v*=k==='inv'?Math.pow(noto(g),1.3):noto(g);
+ if(k==='respect'&&v>0&&!REPX&&g.s.respect<45)v*=.6;
  if(k==='kills'&&v>0)sfx('shot');
  if(k in g.s){const b=g.s[k];g.s[k]=clamp(b+v);v=g.s[k]-b;if(k==='health'&&o[k]<0&&o.hurt!==0)g.y.hurt=1;}
  else if(k==='dirty'){g.dirty+=v;if(v>0){g.earned+=v;if(v>=5000)sfx('cash');}}
@@ -679,7 +682,7 @@ const fortB=g=>{let b=0;for(const k in FORT)if(g.f['fort_'+k])b+=FORT[k].b;retur
 const rYrs=g=>{if(g.f.y0==null)g.f.y0=g.age;return Math.max(0,g.age-g.f.y0);};
 const rCap=g=>100+Math.min(220,rYrs(g)*7);
 function districtDef(g,d){return crewStr(g)*0.45*awayF(g)+SEC[d.sec||0].b+fortB(g);}
-function canFound(g){return !fam(g)&&!g.famName&&g.age>=18&&g.s.respect>=35&&cash(g)>=50000&&active(g).length>=3;}
+function canFound(g){return !fam(g)&&!g.famName&&g.age>=19&&g.s.respect>=60&&cash(g)>=100000&&active(g).length>=3;}
 function rankTitle(g){
  if(!fam(g)){const n=allD(g).length;
   if(!g.famName){if(g.age<18)return'Street Kid';return n>=3?'Shot Caller':(n>=1||active(g).length>=2)?'Crew Leader':'Hustler';}
@@ -689,7 +692,10 @@ function rankTitle(g){
 const isTop=g=>fam(g)?g.rank===4:((!!g.famName&&allD(g).length>=4)||allD(g).length>=7);
 const rankNum=g=>fam(g)?g.rank:(isTop(g)?4:(allD(g).length>=3||g.famName)?2:allD(g).length>=1?1:0);
 function apMax(g){if(g.prison)return 1;return 2+(rankNum(g)>=2?1:0)+(isTop(g)?1:0);}
-function maxCrew(g){return fam(g)?[2,4,8,12,18][g.rank]+(g.f.ceiling?2:0):(g.famName?6:3)+2*allD(g).length;}
+let REPX=0;
+/* how much anyone cares about you: a nobody draws little heat and no federal interest */
+function noto(g){if(!g)return 1;const nw=Math.max(1,netWorth(g));return clamp(.3+Math.max(0,g.s.respect-15)/90+(fam(g)?g.rank*.08:0)+(isTop(g)?.3:0)+Math.min(.3,Math.max(0,Math.log10(nw)-5)*.1)+(g.kills||0)*.03,.3,1);}
+function maxCrew(g){return fam(g)?[2,4,8,12,18][g.rank]+(g.f.ceiling?2:0):g.famName?6+2*allD(g).length:g.s.respect<45?3:3+2*allD(g).length;}
 function crewStr(g){let S=0;for(const c of active(g))S+=c.sk*({enforcer:1.6,shooter:2.2,driver:.8}[c.role]||.6);let s=g.s.violence/6+g.s.fear/8+60*(1-Math.exp(-S/60))+S*.05;if(fam(g)&&g.favor>=60)s+=8;if(g.ops&&g.ops.cache)s+=8;if(g.ops&&g.ops.armor)s+=3;if(g.ops&&g.ops.army)s+=18;for(const k of (g.guns||[]))s+=GUNS[k].cs;s+=(g.f.armory||0)*3;for(const b of bizHas(g,'str'))s+=2*b.l;return Math.round(s);}
 function netWorth(g){let a=cash(g);for(const b of (g.biz||[]))a+=bizVal(b);for(const k in LS)a+=LS[k].t[g.life[k]||0][1]*.6;for(const d of allD(g))for(const r of d.rk)a+=RK[r].c*.8;for(const v of g.ventures)a+=VEN[v].c*.8;for(const k of (g.emp||[]))a+=EMP[k].c*.7;for(const k in (g.ops||{}))a+=OPS[k].c*.5;for(const k of (g.guns||[]))a+=GUNS[k].c*.5;return a;}
 function slots(d){return 2+d.w;}
@@ -746,7 +752,7 @@ function netBonus(g){let cities=0,tot=0,deep=0;for(const [ck,dist] of cityList(g
 function ledger(g,roll){
  const v=()=>roll?(0.85+Math.random()*0.3):1;const eb=empireBonus(g);
  let rk=0,heat=0,laund=0,sec=0;
- for(const [ck,dist] of cityList(g)){const mine=dist.filter(d=>d.own==='you');const ce=ebN(mine.length),cm=cityMult(g,ck),hf=cm>1?1.4:1;for(const d of mine){sec+=SEC[d.sec||0].u;for(const k of d.rk){if((d.dmg||[]).includes(k))continue;const r=RK[k];let inc=r.i*(0.7+0.3*d.w)*(1+g.s.business/200)*ce*cm*eraMul(g,k)*styleRk(g,k);if(trad(g)&&r.trad)inc*=1.25;if(!trad(g)&&(r.drug||r.mod))inc*=1.2;rk+=inc*v();heat+=r.h*hf;laund+=r.l||0;}}}
+ for(const [ck,dist] of cityList(g)){const mine=dist.filter(d=>d.own==='you');const ce=ebN(mine.length),cm=cityMult(g,ck),hf=cm>1?1.4:1;for(const d of mine){sec+=SEC[d.sec||0].u;for(const k of d.rk){if((d.dmg||[]).includes(k))continue;const r=RK[k];let inc=r.i*(0.7+0.3*d.w)*(1+g.s.business/200)*ce*cm*eraMul(g,k)*styleRk(g,k)*(lateGame(g)?1.15:.8);if(trad(g)&&r.trad)inc*=1.25;if(!trad(g)&&(r.drug||r.mod))inc*=1.2;rk+=inc*v();heat+=r.h*hf;laund+=r.l||0;}}}
  const nb=netBonus(g).b;rk*=1+nb;
  if(g.prison)rk*=0.5;
  let crew=0,fix=0,books=0;for(const c of active(g)){if(c.role==='earner')crew+=c.sk*7000*v();else crew+=c.sk*1200;if(c.role==='fixer')fix+=c.sk;if(c.role==='books')books+=c.sk;if(c.role==='shooter')heat+=1.5;}
@@ -775,7 +781,7 @@ function openEvent(ev){
  CUR=ev;if(ev.id&&G)G.seen[ev.id]=T(G);
  const ch=ev.ch.map((c,i)=>{if(c.hide&&c.hide(G))return'';const dis=c.req&&!c.req(G);const p=c.p?c.p(G):null;
   return`<button class="choice" data-a="ch" data-x="${i}" ${dis?'disabled':''}>${p!=null?`<span class="od">≈${Math.round(p*100)}%</span>`:''}<b>${typeof c.t==='function'?c.t(G):c.t}</b>${c.s||dis?`<span>${dis?(c.why||'Not possible right now'):(typeof c.s==='function'?c.s(G):c.s)}</span>`:''}</button>`}).join('');
- $('#mbox').innerHTML=`<div class="ekick">${ev.kick||(G?dateStr(G)+' · Age '+G.age:'')}</div><div class="etitle">${ev.title}</div><div class="etext">${text.split('\n\n').map(p=>`<p>${p}</p>`).join('')}</div>${ev.pre||''}<div class="choices"${ev.pre?' style="margin-top:0"':''}>${ch}</div>`;
+ $('#mbox').innerHTML=`<div class="ekick">${ev.kick||(G?dateStr(G)+' · Age '+G.age:'')}</div><div class="etitle">${typeof ev.title==='function'?ev.title(G):ev.title}</div><div class="etext">${text.split('\n\n').map(p=>`<p>${p}</p>`).join('')}</div>${ev.pre||''}<div class="choices"${ev.pre?' style="margin-top:0"':''}>${ch}</div>`;
  $('#modal').classList.remove('hidden');$('#mbox').scrollTop=0;}
 function choose(i){const c=CUR.ch[i];if(!c||(c.req&&!c.req(G)))return;FX=[];let win;const pv=c.p?c.p(G):null;if(pv!=null)win=Math.random()<pv;if(CUR)delete CUR.win;
  let txt;try{txt=c.f(G,win);}catch(e){console.warn(e);txt='Things move on.';}
@@ -797,6 +803,7 @@ function useAP(){if(G.ap<1){toast('No time left this week. End the week.');retur
 
 /* ================= ENDINGS ================= */
 const ENDS={
+ challenge:{t:'Challenge Complete',x:g=>`The week's challenge is over. ${g.first} ${g.last} made it to ${g.age} with ${money(netWorth(g))} to his name and a legacy score of ${legacyNow(g)}. Post it, and see how you stack up against everyone who got the same start.`},
  whacked:{t:'Whacked',x:g=>`They found ${g.first} ${g.last} in the trunk of a car at the long-term lot, a week after anyone stopped asking where he was. ${g.age} years old. The family sent flowers.`},
  shot:{t:'Killed in the Street',x:g=>`A rainy night, a parked car, a man in a hood. ${g.first} ${g.last} died on the sidewalk outside a place he owned, at ${g.age}. The papers ran the photo for three days.`},
  wounds:{t:'Died of His Wounds',x:g=>`The surgeons worked nine hours. ${g.first} ${g.last} never woke up. He was ${g.age}.`},
@@ -811,14 +818,14 @@ const ENDS={
  oldage:{t:'Died an Old Man',x:g=>`${g.first} ${g.last} died at ${g.age}, which in this life is its own kind of victory. The funeral line went around the block. Two federal agents watched from a van, out of habit.`},
  exiled:{t:'Run Out of Town',x:g=>`With nothing left — no crew, no money, no friends — ${g.first} ${g.last} left ${CITIES[g.city].n} at ${g.age} and didn't come back. Somebody said he drives a cab in Tampa.`}
 };
-function end(k,extra){if(G.ending)return;G.ending={k,t:ENDS[k].t,x:ENDS[k].x(G)+(extra?' '+extra:'')};try{hofRecord(G);}catch(e){}sfx('lose');try{localStorage.removeItem('made_save')}catch(e){}}
+function end(k,extra){if(G.ending)return;G.ending={k,t:ENDS[k].t,x:ENDS[k].x(G)+(extra?' '+extra:'')};try{hofRecord(G);}catch(e){}sfx('lose');try{localStorage.removeItem(G.ch?'made_save_ch':'made_save')}catch(e){}}
 function legacy(g){return legacyNow(g)+(g.ending.k==='legend'?150:0)+(g.ending.k==='rat'?-100:0);}
 function showEnding(){const g=G;$('#hdr').classList.add('hidden');$('#dock').classList.add('hidden');closeModal();
  const kids=g.kids.length?g.kids.map(k=>`${k.first}${k.path==='life'?' (in the life)':k.path==='college'?' (went straight)':''}`).join(', '):'none';
  $('#view').innerHTML=`<div class="end"><div class="ekick">${dateStr(g)} · Age ${g.age}</div><h1>${g.ending.t}</h1><p class="epi">${g.ending.x}</p>
  <div class="sec" style="margin-top:30px">The Record</div>
  <div class="card ledger"><div><span>Name</span><span>${esc(pname(g))}</span></div><div><span>Highest rank</span><span>${['Associate','Soldier','Capo','Underboss','Boss / Kingpin'][g.peak]}</span></div><div><span>Years in the life</span><span>${g.age-21}</span></div><div><span>Years at the top</span><span>${Math.floor(g.bossYears)}</span></div><div><span>Net worth</span><span>${money(netWorth(g))}</span></div><div><span>Lifetime take</span><span>${money(g.earned)}</span></div><div><span>Years in prison</span><span>${Math.round(g.prisonYears*10)/10}</span></div><div><span>Bodies</span><span>${g.kills}</span></div><div><span>Children</span><span>${esc(kids)}</span></div>${g.dyn?`<div><span>Generation</span><span>${g.gen}</span></div>`:''}<div class="tot"><span>Legacy</span><span>${legacy(g)}</span></div></div>
- ${(()=>{const h=heirOf(g);if(g.ending.k==='rat')return'';return h?`<button class="btn gold" style="width:100%;padding:14px;margin-top:10px" data-a="heir"><b>Continue as ${esc(h.first)} ${esc(g.last)}</b><br><span class="small" style="font-weight:400">Your son, ${h.age}. He inherits what the feds don't take, your turf, your crew and your enemies.</span></button>`:g.kids.some(k=>k.sex==='m')?`<div class="card muted small" style="margin-top:10px">Your son is too young to take over. The family passes to strangers.</div>`:'';})()}
+ ${g.ch?`<button class="btn gold" id="chpost" style="width:100%;padding:14px;margin-top:10px" data-a="chpost" ${g.f.chPosted?'disabled':''}>${g.f.chPosted?'Posted ✓':'Post to this week\'s board'}</button>`:''}${(()=>{const h=heirOf(g);if(g.ending.k==='rat'||g.ch)return'';return h?`<button class="btn gold" style="width:100%;padding:14px;margin-top:10px" data-a="heir"><b>Continue as ${esc(h.first)} ${esc(g.last)}</b><br><span class="small" style="font-weight:400">Your son, ${h.age}. He inherits what the feds don't take, your turf, your crew and your enemies.</span></button>`:g.kids.some(k=>k.sex==='m')?`<div class="card muted small" style="margin-top:10px">Your son is too young to take over. The family passes to strangers.</div>`:'';})()}
  ${funeral(g)}
  <button class="btn" id="lbpost" style="width:100%;margin-top:10px" data-a="lbpost" ${g.f.posted?'disabled':''}>${g.f.posted?'Posted ✓':'Post to the world leaderboard'}</button>
  <div class="muted small" style="text-align:center;margin-top:6px">Saved to your Hall of Fame.</div>
@@ -999,7 +1006,7 @@ const EV=[
  {t:'Send a message on day one',f:g=>{const r=rival(g,g.y.newFam);r.host=clamp(r.host+20);r.str=Math.max(5,r.str-6);A({fear:4,heat:4});return`Their first collector in the city ends up in the hospital. They know your name now.`;}},
  {t:'Let them be',f:g=>'You watch, and wait, and learn what they want.'}
  ]},
-{id:'scouted',force:3,once:1,cond:g=>!fam(g)&&!g.famName&&g.f.young&&g.age>=17&&g.s.respect>=14&&!g.prison&&chance(1/26),title:'A Capo Takes Notice',
+{id:'scouted',force:3,once:1,cond:g=>!fam(g)&&!g.famName&&g.f.young&&g.age>=17&&g.s.respect>=40&&!g.prison&&chance(1/26),title:'A Capo Takes Notice',
  text:g=>`${S(g)}, a capo in ${CITIES[homeOf(g)].fam}, has been watching you work the avenue. He buys you an espresso and gets to the point. "You got something. You want to keep running around with kids, or you want to learn how this thing really works?"${trad(g)&&g.her!=='italian'?`\n\nHe doesn't say it, but you both know: a traditional family will never make you.`:''}`,
  ch:[
  {t:'Join the family as an associate',f:g=>{joinFamily(g);A({respect:3});return`You're with ${CITIES[homeOf(g)].fam} now. Your associates come with you. The ladder starts at the bottom rung.`;}},
@@ -1523,7 +1530,7 @@ const FAV=[
 function favRefresh(g){if(g.prison)return;if(!g.favors||T(g)>=(g.favRef||0)){const pool=FAV.filter(f=>!f.need||f.need(g));g.favors=shuffle(pool).slice(0,3).map(f=>({k:f.k,who:f.who(g)}));g.favRef=T(g)+4;}}
 function favOpen(i){const g=G,fv=(g.favors||[])[+i];if(!fv)return;const f=FAV.find(x=>x.k===fv.k);if(!f)return;
  openEvent({title:f.n,text:f.d(g,fv.who),ch:[
-  {t:'Do it',s:`1 action · ${LBL[f.s[0]]} & ${LBL[f.s[1]]}`,p:g=>odds(g.s[f.s[0]],g.s[f.s[1]],f.df),f:(g,w)=>{if(!useAP())return null;g.favors=g.favors.filter(x=>x!==fv);return w?f.win(g,fv.who):f.lose(g,fv.who);}},
+  {t:'Do it',s:`1 action · ${LBL[f.s[0]]} & ${LBL[f.s[1]]} · builds respect`,p:g=>odds(g.s[f.s[0]],g.s[f.s[1]],f.df),f:(g,w)=>{if(!useAP())return null;g.favors=g.favors.filter(x=>x!==fv);if(!w)return f.lose(g,fv.who);REPX=1;let t;try{t=f.win(g,fv.who);A({respect:g.s.respect<45?2:1});}finally{REPX=0;}g.f.favDone=(g.f.favDone||0)+1;return t;}},
   {t:'Turn it down',f:g=>{g.favors=g.favors.filter(x=>x!==fv);A({respect:-.3});return'You say no, politely. People remember who helps them.';}},
   {t:'Not right now',f:()=>null}]});}
 Object.assign(ACT,{
@@ -1577,7 +1584,7 @@ const BLV=[1,1.8,3,4.5,6.5],BEX=[.8,1.5,2.5,4];
 const LAUN=[{n:'Off',f:0,r:0},{n:'Light',f:.4,r:.002},{n:'Heavy',f:1,r:.009}];
 const bizList=g=>g.biz||(g.biz=[]);
 const bizMgr=b=>Math.round(BIZ[b.k].i*BLV[b.l-1]*.22);
-function bizWeek(g,b,roll){const B=BIZ[b.k];const v=roll?(.85+Math.random()*.3):1;const gross=B.i*BLV[b.l-1]*(b.e/100)*(1+g.s.business/200)*v/52*bizFr(b)*bizSyn(g)*(sty(g)==='biz'?1.2:1);const wage=b.m?bizMgr(b)/52:0;const pre=gross-wage;const tax=Math.max(0,pre)*.2;return{gross,wage,tax,net:pre-tax};}
+function bizWeek(g,b,roll){const B=BIZ[b.k];const v=roll?(.85+Math.random()*.3):1;const gross=B.i*BLV[b.l-1]*(b.e/100)*(1+g.s.business/200)*v/52*bizFr(b)*bizSyn(g)*(sty(g)==='biz'?1.2:1)*(lateGame(g)?1.1:.85);const wage=b.m?bizMgr(b)/52:0;const pre=gross-wage;const tax=Math.max(0,pre)*.2;return{gross,wage,tax,net:pre-tax};}
 const bizCap=b=>BIZ[b.k].cap*BLV[b.l-1]*LAUN[b.ld].f/52*bizFr(b);
 function auditChance(g,b){return LAUN[b.ld].r*(1+g.s.heat/100)*(g.ops.accountant?.6:1)*(g.npc.judge.owned?.85:1)*(b.l>=3?1.2:1);}
 function bizTick(g,notes){const t=T(g);let net=0,washed=0;
@@ -1712,7 +1719,7 @@ function roleCount(crew){const o={};for(const c of crew)o[c.role]=(o[c.role]||0)
 function jobHeat(j,crew,greedy){const rc=roleCount(crew);return j.h*(1+0.1*crew.length)*(greedy?1.3:1)*Math.max(.45,1-.12*(rc.fixer||0))*(1+.05*(rc.shooter||0));}
 function runJob(g,j,n,greedy){if(!useAP())return null;if(g.tut)g.tut.job=1;g.f['job'+JOBS.indexOf(j)]=T(g);const crew=jobCrew(g,n,j);const rc=roleCount(crew);const p=jobP(g,j,crew,greedy);const w=chance(p);g.f.cased=0;
  const heat=jobHeat(j,crew,greedy);
- if(w){let gross=Math.round(R(j.pay[0],j.pay[1])*(greedy?1.8:1)*(g.ops.chop?1.15:1)*(bizHas(g,'job').length?1.1:1));const eb=Math.min(.4,(rc.earner||0)*.08);gross=Math.round(gross*(1+eb));
+ if(w){let gross=Math.round(R(j.pay[0],j.pay[1])*(j.tier<=2?1.3:j.tier<=6&&!lateGame(g)?.8:1)*(greedy?1.8:1)*(g.ops.chop?1.15:1)*(bizHas(g,'job').length?1.1:1));const eb=Math.min(.4,(rc.earner||0)*.08);gross=Math.round(gross*(1+eb));
   const cut=Math.min(.5,crew.length*.07);const mine=Math.round(gross*(1-cut));const cleanShare=Math.min(.6,(rc.books||0)*.15);const cl=Math.round(mine*cleanShare);
   const sg=1.5+j.tier*.6;const st={dirty:mine-cl,clean:cl,heat,respect:1+j.tier*.5};st[j.d[0]]=sg;st[j.d[1]]=(st[j.d[1]]||0)+sg*.8;const ex={violent:'fear',stealth:'discretion',con:'business',heist:'street'}[j.ty];st[ex]=(st[ex]||0)+1+j.tier*.3;if(j.ty==='violent')st.violence=(st.violence||0)+.5;A(st);crew.forEach(c=>{c.loy=clamp(c.loy+2);if(chance(.15+j.tier*.03)&&c.sk<10)c.sk++;});
   const bits=[];if(eb)bits.push(`your earners fence it for ${Math.round(eb*100)}% more`);if(cl)bits.push(`your bookkeepers wash ${money(cl)} clean`);if(rc.fixer)bits.push(`your fixers keep the cops looking the wrong way`);if(rc.shooter&&j.ty==='violent')bits.push(`nobody argues with your shooters`);
@@ -1978,6 +1985,7 @@ function newYear(){const g=G;g.age++;
  if(g.f.marked&&chance(.3))g.f.marked--;
  if(g.age===18)log('Eighteen. Old enough to do real time.');}
 function finishWeek(){const g=G;if(g.ending)return showEnding();
+ if(g.ch&&g.age>=g.ch.endAge&&!g.prison){end('challenge');return showEnding();}
  if(g.prison){g.prison--;g.prisonYears+=1/52;g.served=(g.served||0)+1;g.gb=clamp((g.gb??60)+.3);if(g.prison>0&&g.served%52===0){const off=g.gb>=40?Math.round(8*g.gb/100):0;if(off){g.prison=Math.max(1,g.prison-off);g.gtEarned=(g.gtEarned||0)+off;log(`Earned ${off} weeks of good-time credit.`);toast(`Good behavior: ${off} weeks off your sentence.`,true);}else toast('Your record is too dirty for good-time credit this year.');}if(!g.prison){A({respect:5});log('Released from prison.');toast('Released from prison.');}}
  if(isTop(g))g.bossYears+=1/52;g.peak=Math.max(g.peak,rankNum(g));
  g.week++;if(g.week>=52){g.week=0;g.year++;newYear();
@@ -1990,10 +1998,10 @@ function finishWeek(){const g=G;if(g.ending)return showEnding();
  save();render();}
 
 /* ================= SAVE ================= */
-function save(){try{localStorage.setItem('made_save',JSON.stringify(G))}catch(e){}}
+function save(){try{localStorage.setItem(G&&G.ch?'made_save_ch':'made_save',JSON.stringify(G))}catch(e){}}
 function loadSave(){try{const s=localStorage.getItem('made_save');if(!s)return null;const g=JSON.parse(s);return g&&g.v===4?g:null;}catch(e){return null}}
 
-const VERSION='1.2.0';
+const VERSION='1.3.0';
 /* ================= SOUND ================= */
 /* Everything is synthesized: a slow Sicilian-style minor waltz (mandolin tremolo, low strings, upright bass)
    through a room reverb, and soft, low sound effects (bills riffling, a gunshot with a tail, a string swell). */
@@ -2312,6 +2320,71 @@ function funeral(g){const k=g.ending.k,dead=['whacked','shot','wounds','heart','
  const words=s==='biz'?`"He signed the checks for half this city," someone said. "Nobody ever saw him raise his voice. They never had to."`:s==='dip'?`"He settled more wars over lunch than most men fought," an old boss said. "This city was quieter because of him."`:s==='brute'?`Nobody cried. Everybody came, to make sure.`:`"He was what he was," someone said. Nobody argued.`;
  return`<div class="sec">${dead?'The funeral':'What they say about you'}</div><div class="card"><div style="font-family:var(--serif);font-style:italic;color:#d9d3c6;line-height:1.6;font-size:15px">${(dead?L:L.slice(1)).map(x=>`<p style="margin:0 0 8px">${x}</p>`).join('')}<p style="margin:10px 0 0;color:var(--gd)">${words}</p></div></div>`;}
 
+
+/* ================= COMING UP (cliffhangers) ================= */
+const HOOKS={
+ stranger:{tease:'A man in a good suit was asking about you at the bar. Nobody knew his name.',title:'The Man in the Good Suit'},
+ package:{tease:'Someone left a package on your mother\'s porch. She hasn\'t opened it. She says it\'s heavy.',title:'The Package'},
+ parole:{tease:'An old friend from the neighborhood gets out of prison soon. He\'s been asking for you.',title:'Out on Parole'},
+ tip:{tease:'A dockworker owes you. He says something big comes off a ship soon, and nobody\'s guarding it.',title:'The Tip'}};
+const teaseEV={id:'tease',cd:.3,cond:g=>!g.prison&&(g.hooks||[]).length<2&&g.age>=17,title:'Word on the Street',kick:'Something\'s coming',
+ text:g=>{const k=pick(Object.keys(HOOKS).filter(k=>!(g.hooks||[]).some(h=>h.k===k)));g.hooks=g.hooks||[];g.hooks.push({k,due:T(g)+R(2,5)});return HOOKS[k].tease+'\n\nYou\'ll find out what it means soon enough.';},
+ ch:[{t:'Keep your eyes open',f:()=>'You file it away. Something is coming.'}]};
+const hookEV={id:'hook',force:6,cd:0,cond:g=>!g.prison&&(g.hooks||[]).some(h=>T(g)>=h.due),title:g=>(HOOKS[g.y.hk]||{}).title||'Word on the Street',kick:'The thing you were waiting for',
+ text:g=>{const h=g.hooks.find(h=>T(g)>=h.due);g.hooks=g.hooks.filter(x=>x!==h);g.y.hk=h.k;const roll=Math.random();g.y.hr=roll;
+  if(h.k==='stranger')return roll<.5?`The man in the good suit finds you. He works for ${(liveR(g)[0]||{n:'a family from out of town'}).n}, and he has a job that needs someone nobody's watching yet. It pays more than you've ever seen.`:`The man in the good suit finds you in a parking lot. He doesn't want to talk. He reaches into his jacket.`;
+  if(h.k==='package')return roll<.6?`Your mother finally opens it: bundled cash, and a note. "For what your father did for us. We don't forget."`:`Your mother finally opens it: a photograph of you, taken through your own window, and a single bullet.`;
+  if(h.k==='parole')return roll<.7?`He walks out of the gate thinner, older, and grateful. "You put money on my books for six years. I don't forget that. Whatever you need."`:`He walks out of the gate and hugs you too long. Later, you notice he never takes his jacket off.`;
+  return`The ship comes in Tuesday night. The container is right where your guy said. So is a single, very bored security guard.`;},
+ ch:[{t:g=>({stranger:g.y.hr<.5?'Take the job':'Go for him first',package:g.y.hr<.6?'Keep the money':'Find out who sent it',parole:'Bring him into your crew',tip:'Hit the container'})[g.y.hk],
+   p:g=>({stranger:g.y.hr<.5?odds(g.s.street,g.s.discretion,30):odds(g.s.violence,g.s.street,32),tip:odds(g.s.street,g.s.violence,34)})[g.y.hk],
+   f:(g,w)=>{const k=g.y.hk,r=g.y.hr;
+    if(k==='stranger'){if(r<.5){if(w){A({dirty:sc(g,25000),respect:4,street:1});return`In and out, no witnesses. The man in the good suit pays in full and gives you a phone number. "We'll call again."`;}A({heat:8,health:-8});return`It goes sideways. You get out, barely, with nothing but a limp.`;}
+     if(w){A({fear:5,respect:4,violence:2,kills:1,heat:6});return`You're faster. The man in the good suit never gets his hand out of his jacket. Nobody comes asking about him.`;}A({health:-25,heat:6});return`He gets one shot off before you run. It catches you in the side. You'll live.`;}
+    if(k==='package'){if(r<.6){A({dirty:sc(g,10000),respect:2});return`You count it twice. Your father did something for someone, a long time ago. You never find out what.`;}A({fear:2,heat:3});return`It takes a week of asking. A crew from across the river, trying to scare you. It worked a little. You make sure it doesn't again.`;}
+    if(k==='parole'){if(active(g).length>=maxCrew(g))return`You'd take him in, but you can't carry another man right now. He understands. He waits.`;const c=mkCrew();c.loy=r<.7?90:40;c.sk=clamp(c.sk+2,1,10);if(r>=.7)c.rat=true;g.crew.push(c);return r<.7?`${crewName(c)} joins your crew. He'd walk through fire for you.`:`${crewName(c)} joins your crew. He's grateful, he's hard-working. And something about him is off.`;}
+    if(w){A({dirty:sc(g,60000),respect:3,heat:5});return`Flat-screen TVs, four hundred of them. Gone before sunrise, sold by the weekend.`;}A({heat:12,inv:4});return`The bored guard has a radio and a good memory. You get away, but the cops get a description.`;}},
+  {t:'Walk away from it',f:()=>`Some doors are better left closed.`}]};
+EV.push(teaseEV,hookEV);
+function comingUp(g){const L=[];
+ for(const h of g.hooks||[]){const wk=Math.max(0,h.due-T(g));L.push(`<b>${HOOKS[h.k].title}</b> · ${wk?`in about ${wk} week${wk>1?'s':''}`:'any day now'}`);}
+ if(inCommission(g)){const wk=Math.max(0,13-(T(g)-(g.f.cmT||0)));L.push(`<b>The Commission meets</b> · ${wk?`in ${wk} week${wk>1?'s':''}`:'this week'}`);}
+ if(g.det&&g.det.stage<4&&!g.det.dead)L.push(`<b>${detName(g)}</b> · said he'd be back`);
+ if(g.f.contract)L.push(`<b>The contract on ${esc(g.f.contract.name)}</b> · due in ${Math.max(0,g.f.contract.due-T(g))} weeks`);
+ if(g.emp.includes('president')&&g.f.presT){const wk=208-(T(g)-g.f.presT);if(wk<=26)L.push(`<b>Presidential election</b> · in ${Math.max(0,wk)} weeks`);}
+ if(g.ch)L.push(`<b>Weekly challenge</b> · ends at age ${g.ch.endAge} (${g.ch.endAge-g.age} years)`);
+ if(!L.length)return'';return`<div class="card coming"><div class="ekick">Coming up</div>${L.slice(0,3).map(x=>`<div class="small" style="margin-top:4px">◆ ${x}</div>`).join('')}</div>`;}
+
+/* ================= WEEKLY CHALLENGE ================= */
+const wkId=()=>Math.floor((Date.now()/86400000+3)/7);
+const wkLabel=w=>new Date((w*7-3)*86400000).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function wkSetup(w){const r=rng(w*7919+13),pk=o=>{const k=Object.keys(o);return k[Math.floor(r()*k.length)];};
+ const start=pk(STARTS);return{city:pk(CITIES),her:pk(HER),bg:pk(Object.fromEntries(Object.entries(BGS).filter(([k,b])=>!b.need))),model:pk(MODELS),start,endAge:start==='young'?32:36};}
+const _rand=Math.random;
+let CHTMP=null;
+function chRand(){const g=CHTMP?{ch:CHTMP}:G;if(!g||!g.ch)return _rand();let a=g.ch.rs|0;a=a+0x6D2B79F5|0;g.ch.rs=a;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}
+Math.random=chRand;
+function loadCh(){try{const s=localStorage.getItem('made_save_ch');if(!s)return null;const g=JSON.parse(s);return g&&g.v===4&&g.ch&&g.ch.w===wkId()?g:null;}catch(e){return null}}
+async function chBoard(w){try{const r=await fetch('/api/weekly?w='+w);if(!r.ok)throw 0;return await r.json();}catch(e){return null;}}
+function renderChallenge(){const w=wkId(),s=wkSetup(w),cont=loadCh();$('#hdr').classList.add('hidden');$('#dock').classList.add('hidden');
+ const row=(l,v)=>`<div class="srow" style="cursor:default"><span class="sl">${l}</span><span class="sv"><b>${esc(v.n)}</b><i>${esc(v.d||'')}</i></span></div>`;
+ $('#view').innerHTML=`<div class="setup2"><div class="ekick">Week of ${wkLabel(w)}</div><div class="etitle" style="font-size:30px;margin-bottom:6px">Weekly Challenge</div>
+ <div class="muted small" style="margin-bottom:14px">Everyone gets the same start and the same luck this week. Highest legacy score by age ${s.endAge} wins. A new challenge every Monday.</div>
+ <div class="scard">${row('City',CITIES[s.city])}${row('Heritage',HER[s.her])}${row('Background',BGS[s.bg])}${row('Organization',MODELS[s.model])}${row('Start',STARTS[s.start])}</div>
+ ${cont?`<button class="btn gold" style="width:100%;padding:15px;margin-top:4px" data-a="chgo" data-x="cont"><b>Continue your challenge</b> · age ${cont.age}</button>`:''}
+ <button class="btn ${cont?'':'gold'}" style="width:100%;padding:15px;margin-top:8px" data-a="chgo" data-x="new">${cont?'Start over':'Start the challenge'}</button>
+ <div class="sec">This week's board</div><div class="card" id="chbox"><div class="muted small">Loading…</div></div>
+ <div class="muted small" style="margin-top:6px">Your regular game is kept separately. Starting a challenge never touches it.</div>
+ <button class="tlink" style="margin-top:10px" data-a="title">Back</button></div>`;toTop();
+ chBoard(w).then(d=>{const el=$('#chbox');if(!el)return;el.innerHTML=d?(d.length?d.slice(0,20).map((s,i)=>`<div class="hofrow"><b>${i+1}</b><span>${esc(s.name)}<i>${esc(s.end)} · age ${s.age} · ${money(s.nw)}</i></span><em>${s.lg}</em></div>`).join(''):'<div class="muted small">No scores yet this week. Be the first.</div>'):'<div class="muted small">The weekly board loads on madelifesim.com.</div>';});}
+function chGo(x){const w=wkId();if(x==='cont'){const g=loadCh();if(!g)return renderChallenge();G=g;}else{const s=wkSetup(w);SETUP={first:'',last:'',nick:'',city:s.city,her:s.her,bg:s.bg,model:s.model,start:s.start};randName();
+  CHTMP={rs:w*104729+7};try{newGame(Object.assign({},SETUP,{ch:1}));}finally{G.ch={w,endAge:s.endAge,rs:CHTMP.rs};CHTMP=null;}G.tut=null;try{localStorage.setItem('made_save_ch',JSON.stringify(G));}catch(e){}}
+ if(!G.home)G.home=G.city;$('#hdr').classList.remove('hidden');$('#dock').classList.remove('hidden');TAB='life';SUB.life='week';render();}
+async function chPost(){const g=G;if(!g||!g.ch||g.f.chPosted)return;const b=$('#chpost');if(b){b.disabled=true;b.textContent='Posting…';}
+ try{const r=await fetch('/api/weekly',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({w:g.ch.w,name:pname(g).slice(0,40),lg:legacy(g),nw:Math.round(netWorth(g)),age:g.age,end:g.ending.t})});if(!r.ok)throw 0;g.f.chPosted=1;if(b)b.textContent='Posted ✓';toast('You\'re on this week\'s board.',true);}
+ catch(e){if(b){b.disabled=false;b.textContent='Post to this week\'s board';}toast('The weekly board works on madelifesim.com.');}}
+
 /* ================= RENDER ================= */
 /* ================= BACKSTORY ================= */
 const DAD={
@@ -2432,13 +2505,13 @@ function vLife(g){const L=ledger(g,false);ensureStory(g);favRefresh(g);const sub
    if(fam(g)&&g.rank<4)moves.push(`<button class="btn" data-a="big" data-x="leave">Leave the family</button>`);
    if(!fam(g)&&!g.famName)moves.push(`<button class="btn gold" data-a="big" data-x="found" ${canFound(g)?'':'disabled'}>Found your own family</button>`);
    if(g.age>=50)moves.push(`<button class="btn gold" data-a="big" data-x="retire">Walk away</button>`);}
-  const foundReq=!fam(g)&&!g.famName?`<div class="muted small" style="margin-top:6px">Needs age 18 (${g.age}), respect 35 (${Math.round(g.s.respect)}), $50K (${money(cash(g))}), 3 associates (${active(g).length}).</div>`:'';
+  const foundReq=!fam(g)&&!g.famName?`<div class="muted small" style="margin-top:6px">Needs age 19 (${g.age}), respect 60 (${Math.round(g.s.respect)}), $100K (${money(cash(g))}), 3 associates (${active(g).length}). Favors for the neighborhood are the fastest way to build respect.</div>`:'';
   const adv=advice(g);
   h+=`<div class="wk">${g.prison?`<div class="card" style="border-color:#5a2723"><div class="ekick" style="color:#e08a82">Federal Correctional Institution</div><div class="serif" style="font-size:18px;margin:2px 0">${g.prison>=52?Math.floor(g.prison/52)+' yr ':''}${g.prison%52?g.prison%52+' wk ':''}left</div><div class="muted small">Your rackets earn half. Your crew drifts. Rivals circle your territory.</div>
   <div style="margin-top:10px">${st2('Good behavior',g.gb??60,(g.gb??60)>=60?'var(--gn)':(g.gb??60)>=40?'#d7b57a':'var(--rd)')}</div>
   <div class="muted small" style="margin-top:6px">${(g.gb??60)>=40?`Next good-time credit in ${52-((g.served||0)%52)} wk: about ${Math.round(8*(g.gb??60)/100)} weeks off.`:'Below 40, you earn no good-time credit.'}${g.gtEarned?` Earned so far: ${g.gtEarned} wk.`:''}</div>
   <div class="muted small" style="margin-top:4px">${g.appeal?`<b style="color:var(--gd)">Appeal pending</b> — ruling in about ${Math.max(1,g.appeal.due-T(g))} wk (≈${Math.round(g.appeal.p*100)}%).`:`Appeals used: ${g.appeals||0} of 3.`}</div></div>`:''}
-  ${tutCard(g)}${wireCard(g)}${(g.news||[]).length?`<button class="paper" data-a="go" data-x="life:story"><span class="pname">${PAPERS[g.city]||'The Daily Ledger'} · ${g.news[0].d}</span><b>${esc(g.news[0].h)}</b></button>`:''}
+  ${tutCard(g)}${wireCard(g)}${comingUp(g)}${(g.news||[]).length?`<button class="paper" data-a="go" data-x="life:story"><span class="pname">${PAPERS[g.city]||'The Daily Ledger'} · ${g.news[0].d}</span><b>${esc(g.news[0].h)}</b></button>`:''}
   <div class="card adv"><div class="ekick" style="display:flex;justify-content:space-between"><span>${fam(g)&&g.rank<4&&g.npc.sponsor?'The word from '+esc(g.npc.sponsor.first):'The word'}</span>${adv.length>1?`<button data-a="advall" style="color:var(--gd);font-size:10px;letter-spacing:1.5px">${ADVALL?'Less':'+'+(adv.length-1)+' more'}</button>`:''}</div>${(ADVALL?adv:adv.slice(0,1)).map(i=>i.tab?`<button class="advi ${i.bad?'bad':''}" data-a="go" data-x="${i.tab}:${i.sub||''}"><span>${i.t}</span><i>›</i></button>`:`<div class="advi ${i.bad?'bad':''}"><span>${i.t}</span></div>`).join('')}</div>
   ${!g.prison&&(g.favors||[]).length?`<button class="card favrow" data-a="favs"><span><b>Favors asked of you</b><small>${g.favors.length} people need something · ${esc(g.favors.map(fv=>(FAV.find(x=>x.k===fv.k)||{}).n).filter(Boolean).join(', '))}</small></span><i>›</i></button>`:''}
   <div class="wkr"><div class="sec">Your moves · ${g.ap} of ${apMax(g)} left</div><div class="grid2 moves">${acts}${actsMoreBtn}</div></div>
@@ -2627,9 +2700,10 @@ function renderTitle(){$('#hdr').classList.add('hidden');$('#dock').classList.ad
   ${sv?`<button class="tbtn gold" data-a="cont"><b>Continue</b><span>${esc(sv.first+' '+sv.last)} · age ${sv.age}${sv.famName?' · '+esc(sv.famName.replace(/^the /,'The ')):''}</span></button>`:''}
   <button class="tbtn ${sv?'':'gold'}" data-a="setup"><b>Begin a new life</b><span>Choose your city, your blood, your start</span></button>
   <div class="trow">
-   <button class="tchip" data-a="hof"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v2a4 4 0 0 0 4 4M19 5h2v2a4 4 0 0 1-4 4M12 13v4M8 20h8"/></svg><span>Hall of Fame</span></button>
+   <button class="tchip" data-a="chal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4M4 4h12l-2 4 2 4H4"/></svg><span>Weekly</span></button>
+   <button class="tchip" data-a="hof"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v2a4 4 0 0 0 4 4M19 5h2v2a4 4 0 0 1-4 4M12 13v4M8 20h8"/></svg><span>Legends</span></button>
    <a class="tchip" href="https://madelifesim.com/discord" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Discord</span></a>
-   <a class="tchip" href="https://madelifesim.com/coffee" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3"/></svg><span>Keep it free</span></a>
+   <a class="tchip" href="https://madelifesim.com/coffee" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3"/></svg><span>Support</span></a>
   </div>
   <div class="tfoot"><button data-a="import">Load save code</button><i>·</i><button data-a="install">Install app</button><i>·</i><span>Omertà · v${VERSION}</span></div>
  </div></div>`;}
@@ -2682,7 +2756,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'ppl':{const[k,v]=x.split(':');return people(k,v);}
  case'mist':return people('mist',x);
  case'buy':{const[k,t]=x.split(':');return buyLife(k,+t);}
- case'gun':return buyGun(x);case'ff':return ffStart();case'install':return installApp();case'tut':return tutAct(x);case'wire':return wireAct(x);case'heir':return inherit();case'lbpost':return lbPost();case'hof':return renderHOF();case'sndm':return menu('Sound',`Music is a slow Italian mob theme on loop. Sound effects play for cash, gunfire, wins and losses. Made v${VERSION}.`,[{t:`Music: ${SND.music?'on':'off'}`,s:SND.music?'Tap to turn off':'Tap to turn on',f:()=>{setMusic(!SND.music);render();return null;}},{t:`Sound effects: ${SND.on?'on':'off'}`,s:SND.on?'Tap to turn off':'Tap to turn on',f:()=>{setSfx(!SND.on);render();return null;}}]);case'fort':return buyFort(x);case'pt':return partnerAct(x);case'bz':return bizAct(x);case'bzbuy':return bizBuy(x);case'bzall':BIZALL=true;render();return;case'city':return goCity(x);case'expand':return expandMenu();case'heat':return heatOp(x);case'inv':return lawOp(x);case'save':save();toast('Saved.',true);return;case'export':return exportModal();case'import':return importModal();case'loadcode':return loadCode();case'copysave':{const t=$('#savecode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Copied.',true),()=>{t.select();toast('Select all and copy it manually.');});}catch(e){t.select();toast('Select all and copy it manually.');}return;}case'closerk':{const[id,k]=x.split(':');return closeRacket(+id,k);}case'op':return buyOp(x);case'emp':return buyEmp(x);
+ case'gun':return buyGun(x);case'ff':return ffStart();case'chal':return renderChallenge();case'chgo':return chGo(x);case'chpost':return chPost();case'install':return installApp();case'tut':return tutAct(x);case'wire':return wireAct(x);case'heir':return inherit();case'lbpost':return lbPost();case'hof':return renderHOF();case'sndm':return menu('Sound',`Music is a slow Italian mob theme on loop. Sound effects play for cash, gunfire, wins and losses. Made v${VERSION}.`,[{t:`Music: ${SND.music?'on':'off'}`,s:SND.music?'Tap to turn off':'Tap to turn on',f:()=>{setMusic(!SND.music);render();return null;}},{t:`Sound effects: ${SND.on?'on':'off'}`,s:SND.on?'Tap to turn off':'Tap to turn on',f:()=>{setSfx(!SND.on);render();return null;}}]);case'fort':return buyFort(x);case'pt':return partnerAct(x);case'bz':return bizAct(x);case'bzbuy':return bizBuy(x);case'bzall':BIZALL=true;render();return;case'city':return goCity(x);case'expand':return expandMenu();case'heat':return heatOp(x);case'inv':return lawOp(x);case'save':save();toast('Saved.',true);return;case'export':return exportModal();case'import':return importModal();case'loadcode':return loadCode();case'copysave':{const t=$('#savecode');try{navigator.clipboard.writeText(t.value).then(()=>toast('Copied.',true),()=>{t.select();toast('Select all and copy it manually.');});}catch(e){t.select();toast('Select all and copy it manually.');}return;}case'closerk':{const[id,k]=x.split(':');return closeRacket(+id,k);}case'op':return buyOp(x);case'emp':return buyEmp(x);
  case'found':return found();
  case'charity':return charity();case'vac':return vacation();case'launder':return launder();
  case'big':return bigMove(x);
