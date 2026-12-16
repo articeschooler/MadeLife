@@ -16,7 +16,9 @@ export default {
       let b; try { b = await req.json(); } catch { return J({ ok: false }, 400); }
       const sid = String(b && b.sid || '');
       if (!/^[a-z0-9]{8,32}$/.test(sid)) return J({ ok: false }, 400);
-      await counter(env).fetch('https://do/hb', { method: 'POST', body: sid });
+      const ip = req.headers.get('cf-connecting-ip') || '';
+      const iph = ip ? (await sha(SALT + ip)).slice(0, 16) : 'noip-' + sid;
+      await counter(env).fetch('https://do/hb', { method: 'POST', body: JSON.stringify({ sid, iph }) });
       return J({ ok: true });
     }
     if (url.pathname === '/api/stats') {
@@ -43,36 +45,48 @@ export default {
   }
 };
 
+const SALT = '8df8f7ca46a56be8a97389d3'; // IPs are never stored, only salted hashes
+const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(x => x.toString(16).padStart(2, '0')).join('');
 const counter = env => env.COUNTER.get(env.COUNTER.idFromName('global'));
 async function okKey(k) {
   if (!k) return false;
-  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k));
-  return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join('') === STATS_HASH;
+  return (await sha(k)) === STATS_HASH;
 }
 const dayOf = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
 
-// One global counter. Live = devices that pinged in the last 3 minutes; daily = unique devices per Chicago day.
+// One global counter. A "person" is every browser ID and network address that have been seen together:
+// the same browser on wifi and cellular counts once, and a phone and laptop on the same home network count once.
+function people(pairs) {
+  const p = new Map(), f = x => { while (p.get(x) !== x) { p.set(x, p.get(p.get(x))); x = p.get(x); } return x; };
+  const add = x => { if (!p.has(x)) p.set(x, x); };
+  for (const r of pairs) { const a = 's:' + r.sid, b = 'i:' + r.iph; add(a); add(b); const ra = f(a), rb = f(b); if (ra !== rb) p.set(ra, rb); }
+  const roots = new Set(); for (const r of pairs) roots.add(f('s:' + r.sid)); return roots.size;
+}
 export class Counter extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
-    this.sql.exec('CREATE TABLE IF NOT EXISTS live(sid TEXT PRIMARY KEY, t INTEGER)');
-    this.sql.exec('CREATE TABLE IF NOT EXISTS seen(day TEXT, sid TEXT, PRIMARY KEY(day, sid))');
+    this.sql.exec('DROP TABLE IF EXISTS live');
+    this.sql.exec('DROP TABLE IF EXISTS seen');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS live2(sid TEXT, iph TEXT, t INTEGER, PRIMARY KEY(sid, iph))');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS seen2(day TEXT, sid TEXT, iph TEXT, PRIMARY KEY(day, sid, iph))');
   }
   async fetch(req) {
     const now = Date.now(), u = new URL(req.url);
     if (u.pathname === '/hb') {
-      const sid = await req.text();
-      this.sql.exec('INSERT INTO live(sid, t) VALUES(?, ?) ON CONFLICT(sid) DO UPDATE SET t = excluded.t', sid, now);
-      this.sql.exec('INSERT OR IGNORE INTO seen(day, sid) VALUES(?, ?)', dayOf(now), sid);
+      const { sid, iph } = JSON.parse(await req.text());
+      this.sql.exec('INSERT INTO live2(sid, iph, t) VALUES(?, ?, ?) ON CONFLICT(sid, iph) DO UPDATE SET t = excluded.t', sid, iph, now);
+      this.sql.exec('INSERT OR IGNORE INTO seen2(day, sid, iph) VALUES(?, ?, ?)', dayOf(now), sid, iph);
       return new Response('ok');
     }
-    this.sql.exec('DELETE FROM live WHERE t < ?', now - 3600000);
-    const live = this.sql.exec('SELECT COUNT(*) AS n FROM live WHERE t > ?', now - 180000).one().n;
-    const hour = this.sql.exec('SELECT COUNT(*) AS n FROM live WHERE t > ?', now - 3600000).one().n;
-    const days = this.sql.exec('SELECT day, COUNT(*) AS n FROM seen GROUP BY day ORDER BY day DESC LIMIT 30').toArray();
-    const total = this.sql.exec('SELECT COUNT(DISTINCT sid) AS n FROM seen').one().n;
-    return J({ live, hour, today: (days.find(d => d.day === dayOf(now)) || { n: 0 }).n, total, days, at: now });
+    this.sql.exec('DELETE FROM live2 WHERE t < ?', now - 3600000);
+    const all = this.sql.exec('SELECT day, sid, iph FROM seen2').toArray();
+    const live = people(this.sql.exec('SELECT sid, iph FROM live2 WHERE t > ?', now - 180000).toArray());
+    const hour = people(this.sql.exec('SELECT sid, iph FROM live2').toArray());
+    const byDay = new Map(); for (const r of all) { if (!byDay.has(r.day)) byDay.set(r.day, []); byDay.get(r.day).push(r); }
+    const days = [...byDay.keys()].sort().reverse().slice(0, 30).map(day => ({ day, n: people(byDay.get(day)) }));
+    const today = (days.find(d => d.day === dayOf(now)) || { n: 0 }).n;
+    return J({ live, hour, today, total: people(all), days, at: now });
   }
 }
 
@@ -82,7 +96,7 @@ h1{font:700 26px Georgia,serif;margin:0 0 4px}.m{color:#8f877a;font-size:12.5px}
 .c{background:#14161a;border:1px solid #2a2c31;border-radius:10px;padding:14px}.c b{display:block;font:700 34px Georgia,serif;color:#d7b57a}.c span{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#8f877a}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#5fbf73;margin-right:6px;animation:p 2s infinite}@keyframes p{50%{opacity:.35}}
 table{width:100%;border-collapse:collapse;font-size:14px}td{padding:7px 0;border-bottom:1px solid #22242a}td:last-child{text-align:right;color:#d7b57a}</style></head>
-<body><main><h1>Made · players</h1><div class="m">Private. Updates every 20 seconds. Counts devices, not accounts.</div>
+<body><main><h1>Made · players</h1><div class="m">Private. Updates every 20 seconds. Unique people: the same person on several devices or networks counts once.</div>
 <div class="big"><div class="c"><span><i class="dot"></i>Playing now</span><b id="live">–</b></div><div class="c"><span>Last hour</span><b id="hour">–</b></div><div class="c"><span>Today</span><b id="today">–</b></div><div class="c"><span>All time</span><b id="total">–</b></div></div>
 <div class="m" style="margin-bottom:6px">Players per day (Chicago time)</div><table id="days"></table><div class="m" id="at" style="margin-top:12px"></div></main>
 <script>const k=new URLSearchParams(location.search).get('key');async function go(){try{const r=await fetch('/api/stats?key='+encodeURIComponent(k),{cache:'no-store'});const d=await r.json();
