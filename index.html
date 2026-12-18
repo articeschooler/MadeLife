@@ -210,7 +210,7 @@ input[type=text]:focus{outline:none;border-color:var(--gd2)}
 
 /* iPhone: no zoom, no rubber-band, no sideways drift, no background scroll behind popups */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-html,body{overflow-x:hidden;overscroll-behavior-y:none;max-width:100%}
+html{overflow-x:hidden;overscroll-behavior-y:none;max-width:100%} body{overflow-x:clip;max-width:100%}
 *{-webkit-tap-highlight-color:transparent}
 button,a,.tile,.choice,.act{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 input,textarea,select{font-size:16px!important}
@@ -2007,7 +2007,7 @@ function loadSave(){try{const s=localStorage.getItem('made_save');if(!s)return n
 
 function syncHH(){const h=document.getElementById('hdr');if(h&&!h.classList.contains('hidden'))document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');}
 window.addEventListener('resize',()=>requestAnimationFrame(syncHH));
-const VERSION='1.4.4';
+const VERSION='1.4.5';
 /* ================= SOUND ================= */
 /* Everything is synthesized: a slow Sicilian-style minor waltz (mandolin tremolo, low strings, upright bass)
    through a room reverb, and soft, low sound effects (bills riffling, a gunshot with a tail, a string swell). */
