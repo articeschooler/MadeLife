@@ -1,0 +1,39 @@
+name: Post to Discord
+on:
+  push:
+    branches: [main]
+    paths: ['announcements/**.md']
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Send new announcements
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then echo "No DISCORD_WEBHOOK secret set yet. Skipping."; exit 0; fi
+          files=$(git diff --name-only --diff-filter=A HEAD~1 HEAD -- 'announcements/*.md' | sort)
+          for f in $files; do
+            echo "Posting $f"
+            # Discord allows 2000 characters per message: split on blank lines
+            python3 - "$f" > /tmp/chunks.json <<'PY'
+          import json,sys
+          t=open(sys.argv[1],encoding='utf-8').read().strip()
+          out,cur=[],''
+          for para in t.split('\n\n'):
+              add=(cur+'\n\n'+para) if cur else para
+              if len(add)>1900 and cur: out.append(cur); cur=para
+              else: cur=add
+          if cur: out.append(cur)
+          print(json.dumps(out))
+          PY
+            n=$(python3 -c "import json;print(len(json.load(open('/tmp/chunks.json'))))")
+            for i in $(seq 0 $((n-1))); do
+              python3 -c "import json;c=json.load(open('/tmp/chunks.json'))[$i];print(json.dumps({'content':c,'username':'Made Updates','allowed_mentions':{'parse':['everyone']}}))" > /tmp/body.json
+              curl -sS -f -X POST -H 'Content-Type: application/json' --data @/tmp/body.json "$WEBHOOK"
+              sleep 1
+            done
+          done
