@@ -757,13 +757,18 @@ function mkCrew(){const g=G;const her=trad(g)&&fam(g)&&chance(.7)?'italian':pick
 function gStage(g){if(lateGame(g))return'late';if(netWorth(g)<2e6&&rankNum(g)<3)return'early';return'mid';}
 const GRIND={early:{inc:.9,heat:1.05,up:1},mid:{inc:.7,heat:1.15,up:1.15},late:{inc:.6,heat:1.3,up:1.3}};
 const grd=(g,k)=>GRIND[gStage(g)][k];
-const CRK=[['Recruit',0,1],['Soldier',1,1.04],['Trusted',2,1.08],['Veteran',4,1.12]];
+const CRK=[['Associate',0,1],['Soldier',2,1.06],['Capo',5,1.12]];
 const isRH=(g,c)=>!!c&&g.rh===c.id;
-function cRank(g,c){if(isRH(g,c))return{n:'Right Hand',i:4,p:1.2};let i=0;for(let j=0;j<CRK.length;j++)if((c.yrs||0)>=CRK[j][1])i=j;return{n:CRK[i][0],i,p:CRK[i][2]};}
+function rhTitle(g){return isTop(g)?'Underboss':'Right Hand';}
+function cRank(g,c){if(isRH(g,c))return{n:rhTitle(g),i:3,p:1.2};if(c.made&&(c.yrs||0)>=5)return{n:'Capo',i:2,p:1.12};if(c.made)return{n:'Soldier',i:1,p:1.06};return{n:'Associate',i:0,p:1};}
+function makeWhy(g,c){if(c.made)return'Already made';if(!(fam(g)&&g.rank>=2)&&!g.famName)return'Only a family can make a man. Become a capo, or start your own family';if(trad(g)&&c.her&&c.her!=='italian')return'Not Italian. A traditional family will never make him';if((c.yrs||0)<2)return`Needs 2 years with you (${c.yrs||0} so far)`;if(c.loy<50)return'Not loyal enough to take the oath';return'';}
+function makeMan(id){const g=G,c=g.crew.find(c=>c.id===id);if(!c)return;const why=makeWhy(g,c);if(why){toast(why);return;}const cost=sc(g,10000);if(cash(g)<cost){toast('Needs '+money(cost));return;}if(!useAP())return;
+ A({cash:-cost,respect:2});c.made=1;c.loy=clamp(c.loy+15);log(`${crewName(c)} was made.`);
+ CUR={title:'The Books Are Open',ch:[]};showResult(`A back room, a table, a knife, a gun and a picture of a saint. ${c.first} pricks his trigger finger and lets the blood fall on the card. You set it on fire in his cupped hands.\n\n"As burns this saint, so will burn my soul if I betray this family."\n\nHe's a made man now, a Soldier. Nobody can touch him without permission, and he's far less likely to ever betray you. In five years he can rise to Capo.`);$('#modal').classList.remove('hidden');}
 const cPay=(g,c)=>Math.round(c.pay*cRank(g,c).p);
 const dKey=(ck,d)=>ck+':'+d.id;
 const mgrOf=(g,ck,d)=>active(g).find(c=>c.run===dKey(ck,d));
-function mgrMul(g,ck,d){const c=mgrOf(g,ck,d);if(!c)return .4;return(.75+c.sk*.055)*(c.loy<35?.8:1)*(isRH(g,c)?1.15:1);}
+function mgrMul(g,ck,d){const c=mgrOf(g,ck,d);if(!c)return .4;return(.75+c.sk*.055)*(c.loy<35?.8:1)*(isRH(g,c)?1.15:cRank(g,c).i===2?1.05:1);}
 function cityDist(g,ck){return ck===g.city?g.dist:(g.ext&&g.ext[ck]&&g.ext[ck].dist)||[];}
 function mgrClean(g){for(const c of g.crew){if(!c.run)continue;if(c.st!=='a'){delete c.run;continue;}const[ck,id]=c.run.split(':');const d=cityDist(g,ck)[+id];if(!d||d.own!=='you')delete c.run;}if(g.rh!=null){const c=g.crew.find(c=>c.id===g.rh);if(!c||c.st==='d'||c.st==='g'){g.rh=null;if(c){A({crewLoy:-5});log(`Lost your right hand, ${crewName(c)}.`);}}}}
 function mgrAuto(g){mgrClean(g);for(const [ck,dist] of cityList(g))for(const d of dist.filter(d=>d.own==='you')){if(mgrOf(g,ck,d))continue;const c=active(g).filter(c=>!c.run).sort((a,b)=>b.sk-a.sk)[0];if(c)c.run=dKey(ck,d);}}
@@ -775,9 +780,9 @@ function mgrPick(id){const g=G,d=g.dist[id];if(!d)return;const k=dKey(g.city,d),
  menu(`Who runs ${d.n}?`,`Every district needs a man in charge. Skill raises what it earns, and a disloyal man skims. Each crew member can run one district.`,
   [...a.sort((x,y)=>y.sk-x.sk).map(c=>{const where=c.run&&c.run!==k?c.run.split(':'):null;const wd=where&&cityDist(g,where[0])[+where[1]];return{t:`${crewName(c)}${c.id===(cur&&cur.id)?' ✓':''}`,s:`${cRank(g,c).n} · skill ${c.sk} · loyal ${Math.round(c.loy)}${wd?` · now running ${wd.n}`:''}`,f:()=>{c.run=k;CUR=null;closeModal();toast(`${c.first} runs ${d.n} now`,true);render();return null;}};}),
    ...(cur?[{t:'Nobody',s:'Pull him out',f:()=>{delete cur.run;CUR=null;closeModal();render();return null;}}]:[])]);}
-function makeRH(id){const g=G,c=g.crew.find(c=>c.id===id);if(!c)return;if(cRank(g,c).i<3&&!isRH(g,c)){toast('Only a Veteran (4+ years) can be your right hand.');return;}
+function makeRH(id){const g=G,c=g.crew.find(c=>c.id===id);if(!c)return;if(cRank(g,c).i<2&&!isRH(g,c)){toast('Only a Capo can be your '+rhTitle(g).toLowerCase()+'.');return;}
  const old=g.rh!=null&&g.crew.find(x=>x.id===g.rh);g.rh=c.id;c.loy=clamp(c.loy+15);if(old&&old.id!==c.id){old.loy=clamp(old.loy-20);}log(`Named ${crewName(c)} your right hand.`);
- CUR={title:'Your Right Hand',ch:[]};showResult(`${c.first} ${c.last} is your right hand now. He speaks for you when you're not in the room.${old&&old.id!==c.id?`\n\n${old.first} takes it hard. He thought it would be him forever.`:''}\n\nHe'll never turn on you. His district earns 15% more, and the whole crew grows more loyal with him around.`);$('#modal').classList.remove('hidden');}
+ CUR={title:'Your '+rhTitle(g),ch:[]};showResult(`${c.first} ${c.last} is your ${rhTitle(g).toLowerCase()} now. He speaks for you when you're not in the room.${old&&old.id!==c.id?`\n\n${old.first} takes it hard. He thought it would be him forever.`:''}\n\nHe'll never turn on you. His district earns 15% more, and the whole crew grows more loyal with him around.`);$('#modal').classList.remove('hidden');}
 
 /* ================= LEDGER (annual rates) ================= */
 function netBonus(g){let cities=0,tot=0,deep=0;for(const [ck,dist] of cityList(g)){const n=dist.filter(d=>d.own==='you').reduce((a,d)=>a+d.rk.length,0);tot+=n;if(n>=3)cities++;if(n>=10)deep+=.1;if(n>=20)deep+=.15;}
@@ -1989,7 +1994,7 @@ function economy(){const g=G;if(g.ending)return showEnding();const t=T(g),M=1/52
  if(g.ops.doctor&&g.s.health<80)g.s.health=clamp(g.s.health+.15);
  for(const c of g.crew){if(c.st==='p'&&c.out&&c.out<=t){c.st='a';c.out=0;notes.push(`${crewName(c)} came home from prison.`);}}
  for(const c of active(g)){let d=(2+(g.s.respect-40)/12+(g.s.fear-40)/20+(g.s.charisma-40)/18-c.gr/18)*M+(Math.random()-.5)*.6;if(unpaid)d-=3;if(g.prison)d-=8*M;c.loy=clamp(c.loy+d);
-  if(!c.rat&&!isRH(g,c)&&c.loy<35&&g.inv>25&&chance((.2+(g.inv-25)/200)*M*eraF(g,'rat')))c.rat=true;
+  if(!c.rat&&!isRH(g,c)&&c.loy<35&&g.inv>25&&chance((.2+(g.inv-25)/200)*M*eraF(g,'rat')*(c.made?.6:1)))c.rat=true;
   if(c.loy<10&&!c.rat&&chance(.45*M)){c.st='g';notes.push(`${crewName(c)} walked away from your crew.`);log(`${crewName(c)} quit the crew.`);}}
  // rivals: they grow, they resent the biggest player, and at war they hit you
  for(const [ck,dist,rivals,ext] of cityList(g))cityTick(g,ck,dist,rivals,notes,M,ext);
@@ -2014,7 +2019,7 @@ function newYear(){const g=G;g.age++;
  try{for(const [k,r] of Object.entries(RK))if(r.yr===g.year+1){news(g,`New racket in town: ${r.n.toLowerCase()}`,1);log(`A new racket appeared: ${r.n}.`);}for(const e of ERA)if(e.y===g.year+1){news(g,`The times are changing: ${e.why} hits ${RK[e.k].n.toLowerCase()}`,1);log(`${RK[e.k].n} earns less now (${e.why}).`);}}catch(e){}
  for(const k of g.kids){k.age++;k.rel=clamp(k.rel-2-(g.prison?6:0));}
  if(g.npc.mother.alive)g.npc.mother.age++;if(g.npc.boss)g.npc.boss.age++;
- for(const c of active(g)){const r0=cRank(g,c).i;c.yrs++;if(chance(.15)&&c.sk<10)c.sk++;const r1=cRank(g,c);if(r1.i>r0&&r1.i<4)log(`${crewName(c)} is now a ${r1.n}.`);}
+ for(const c of active(g)){const r0=cRank(g,c).i;c.yrs++;if(chance(.15)&&c.sk<10)c.sk++;const r1=cRank(g,c);if(r1.i>r0&&r1.i<3)log(`${crewName(c)} is now a ${r1.n}.`);}
  let hd=g.age>38?R(0,2):0;if(g.age>50)hd+=R(1,3);if(g.age>62)hd+=R(1,3);if(g.prison)hd+=1;if(g.f.slow)hd-=1;if(g.f.quit)hd-=1;hd=Math.max(0,hd);g.s.health=clamp(g.s.health-hd+(g.age<35?1:0));
  if(g.f.marked&&chance(.3))g.f.marked--;
  if(g.age===18)log('Eighteen. Old enough to do real time.');}
@@ -2037,7 +2042,7 @@ function loadSave(){try{const s=localStorage.getItem('made_save');if(!s)return n
 
 function syncHH(){const h=document.getElementById('hdr');if(h&&!h.classList.contains('hidden'))document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');}
 window.addEventListener('resize',()=>requestAnimationFrame(syncHH));
-const VERSION='1.7.0';
+const VERSION='1.7.1';
 /* ================= SOUND ================= */
 /* Everything is synthesized: a slow Sicilian-style minor waltz (mandolin tremolo, low strings, upright bass)
    through a room reverb, and soft, low sound effects (bills riffling, a gunshot with a tail, a string swell). */
@@ -2760,10 +2765,10 @@ function vLife(g){const L=ledger(g,false);ensureStory(g);favRefresh(g);const sub
 function vCrew(g){const a=active(g),inside=g.crew.filter(c=>c.st==='p');const young=!fam(g)&&!g.famName;const rc={};a.forEach(c=>rc[c.role]=(rc[c.role]||0)+1);
  return`<div class="card row"><div class="sp"><div class="muted small">${young?'Associates':'Crew'} ${a.length}/${maxCrew(g)} · strength</div><div class="serif" style="font-size:22px">${crewStr(g)}</div></div><button class="btn gold" data-a="act" data-x="recruit" ${g.ap<1||g.prison?'disabled':''}>${young?'Find associates':'Recruit'}</button></div>
  ${a.length?`<div class="muted small" style="margin:-2px 2px 8px">${Object.entries(rc).map(([r,n])=>n+' '+ROLES[r].n.toLowerCase()+(n>1?'s':'')).join(' · ')}<br>Tap a name to manage.</div>`:'<div class="card muted">Nobody yet. A man alone is a target.</div>'}
- ${a.map(c=>{const open=CREWOPEN===c.id;return`<div class="card crw"><button class="crwh" data-a="crewopen" data-x="${c.id}"><span class="cn"><b>${esc(crewName(c))}${c.kid?' <span class="tag g">blood</span>':''}</b><small>${isRH(g,c)?'<span class="tag g">Right Hand</span> ':`${cRank(g,c).n} · `}${ROLES[c.role].n} · ${money(cPay(g,c))}/yr${c.run?(()=>{const[ck,id]=c.run.split(':');const dd=cityDist(g,ck)[+id];return dd?' · runs '+esc(dd.n):'';})():''}</small></span><span class="cs">Skill ${c.sk} · <i style="color:${c.loy<35?'#e08a82':'var(--gn)'}">Loyal ${Math.round(c.loy)}</i> · Greed ${Math.round(c.gr)}</span><i class="chev">${open?'▾':'▸'}</i></button>${open?`<div class="crwb"><div class="muted small">${ROLES[c.role].d} · ${c.yrs} yrs with you · ${cRank(g,c).n}${cRank(g,c).i<3?` (${CRK[cRank(g,c).i+1][0]} at ${CRK[cRank(g,c).i+1][1]} yrs)`:''}. Pay grows a little with each rank.</div>${statRow('loyalty',c.loy,c.loy<35?'var(--rd)':'var(--gn)')}
-  <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn sm" data-a="crew" data-x="bonus:${c.id}">Bonus $10K</button><button class="btn sm" data-a="crew" data-x="role:${c.id}">Change role</button><button class="btn sm" data-a="crew" data-x="raise:${c.id}">Raise +$5K</button>${isRH(g,c)?'':`<button class="btn sm ${cRank(g,c).i>=3?'gold':''}" data-a="rh" data-x="${c.id}" ${cRank(g,c).i>=3?'':'disabled'} title="Veterans only">Make right hand</button>`}<button class="btn sm" data-a="crew" data-x="cut:${c.id}">Cut loose</button><button class="btn sm red" data-a="crew" data-x="whack:${c.id}">Whack</button></div></div>`:''}</div>`}).join('')}
+ ${a.map(c=>{const open=CREWOPEN===c.id;return`<div class="card crw"><button class="crwh" data-a="crewopen" data-x="${c.id}"><span class="cn"><b>${esc(crewName(c))}${c.kid?' <span class="tag g">blood</span>':''}</b><small>${isRH(g,c)?`<span class="tag g">${rhTitle(g)}</span> `:`${cRank(g,c).n} · `}${ROLES[c.role].n} · ${money(cPay(g,c))}/yr${c.run?(()=>{const[ck,id]=c.run.split(':');const dd=cityDist(g,ck)[+id];return dd?' · runs '+esc(dd.n):'';})():''}</small></span><span class="cs">Skill ${c.sk} · <i style="color:${c.loy<35?'#e08a82':'var(--gn)'}">Loyal ${Math.round(c.loy)}</i> · Greed ${Math.round(c.gr)}</span><i class="chev">${open?'▾':'▸'}</i></button>${open?`<div class="crwb"><div class="muted small">${ROLES[c.role].d} · ${c.yrs} yrs with you · ${cRank(g,c).n}. ${c.made?(cRank(g,c).i===1?`Capo at 5 years (${Math.max(0,5-c.yrs)} to go).`:''):`Can he be made? ${makeWhy(g,c)?makeWhy(g,c)+'.':'Yes.'}`} Pay grows a little with each rank.</div>${statRow('loyalty',c.loy,c.loy<35?'var(--rd)':'var(--gn)')}
+  <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn sm" data-a="crew" data-x="bonus:${c.id}">Bonus $10K</button><button class="btn sm" data-a="crew" data-x="role:${c.id}">Change role</button><button class="btn sm" data-a="crew" data-x="raise:${c.id}">Raise +$5K</button>${!c.made?`<button class="btn sm ${makeWhy(g,c)?'':'gold'}" data-a="made" data-x="${c.id}" ${makeWhy(g,c)?'disabled':''}>Get him made · ${money(sc(g,10000))}</button>`:''}${isRH(g,c)?'':`<button class="btn sm ${cRank(g,c).i>=2?'gold':''}" data-a="rh" data-x="${c.id}" ${cRank(g,c).i>=2?'':'disabled'} title="Capos only">Make ${rhTitle(g).toLowerCase()}</button>`}<button class="btn sm" data-a="crew" data-x="cut:${c.id}">Cut loose</button><button class="btn sm red" data-a="crew" data-x="whack:${c.id}">Whack</button></div></div>`:''}</div>`}).join('')}
  ${inside.length?`<div class="sec">Inside</div><div class="card muted small">${inside.map(c=>`${esc(crewName(c))} — home in ${c.out-T(g)} wk`).join('<br>')}</div>`:''}
- <div class="muted small" style="margin:10px 2px">Every district you hold needs one crew member running it. Crew rank up with time: Soldier at 1 year, Trusted at 2, Veteran at 4. One Veteran can be your Right Hand. The right roles win jobs and wars. Loyalty follows your respect, fear and charisma, and falls with greed, missed payroll and prison. Disloyal men under federal pressure turn informant.</div>`;}
+ <div class="muted small" style="margin:10px 2px">Every district you hold needs one crew member running it. Ranks work like a real family: every man starts as an Associate. After 2 loyal years you can get him made in the ceremony and he becomes a Soldier (in a traditional family, Italians only). A Soldier rises to Capo after 5 years. One Capo can be your Right Hand, or your Underboss once you're the boss. The right roles win jobs and wars. Loyalty follows your respect, fear and charisma, and falls with greed, missed payroll and prison. Disloyal men under federal pressure turn informant.</div>`;}
 function crewAct(x){const g=G;const[k,id]=x.split(':');const c=g.crew.find(c=>c.id===+id);if(!c)return;if(g.prison&&k!=='bonus'){toast('You\'re in prison.');return;}FX=[];let t;
  if(k==='bonus'){if(cash(g)<10000){toast('Needs $10K');return;}A({cash:-10000});c.loy=clamp(c.loy+12);toast(`${c.first}'s loyalty +12`);render();return;}
  if(k==='raise'){c.pay+=5000;c.loy=clamp(c.loy+6);c.gr=clamp(c.gr-3);toast(`${c.first}'s pay raised`);render();return;}
@@ -2968,7 +2973,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'repair':{const[id,k]=x.split(':');return repair(+id,k);}
  case'sec':return secUp(+x);
  case'riv':{const[m,id]=x.split(':');return rivalAct(m,id);}
- case'crew':return crewAct(x);case'mgr':return mgrPick(+x);case'rh':return makeRH(+x);
+ case'crew':return crewAct(x);case'mgr':return mgrPick(+x);case'rh':return makeRH(+x);case'made':return makeMan(+x);
  case'ppl':{const[k,v]=x.split(':');return people(k,v);}
  case'mist':return people('mist',x);
  case'buy':{const[k,t]=x.split(':');return buyLife(k,+t);}
