@@ -1,2 +1,6 @@
-Each new .md file added here is posted to Discord by .github/workflows/discord.yml.
-Name files like 2026-12-19-v1.5.1.md. Edits to old files are not re-posted.
+New files added here are posted to Discord by .github/workflows/discord.yml.
+  announcements/*.md         -> updates channel   (secret DISCORD_WEBHOOK)
+  announcements/news/*.md    -> announcements     (secret DISCORD_WEBHOOK_NEWS)
+  announcements/polls/*.json -> polls channel     (secret DISCORD_WEBHOOK_POLLS)
+Poll JSON: {"content":"...","poll":{"question":{"text":"..."},"answers":[{"poll_media":{"text":"A"}}],"duration":72,"allow_multiselect":false}}
+Edits to old files are not re-posted.

@@ -2,7 +2,7 @@ name: Post to Discord
 on:
   push:
     branches: [main]
-    paths: ['announcements/**.md']
+    paths: ['announcements/**']
 jobs:
   post:
     runs-on: ubuntu-latest
@@ -10,30 +10,40 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
-      - name: Send new announcements
+      - name: Send new posts
         env:
-          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          HOOK_UPDATES: ${{ secrets.DISCORD_WEBHOOK }}
+          HOOK_NEWS: ${{ secrets.DISCORD_WEBHOOK_NEWS }}
+          HOOK_POLLS: ${{ secrets.DISCORD_WEBHOOK_POLLS }}
         run: |
-          if [ -z "$WEBHOOK" ]; then echo "No DISCORD_WEBHOOK secret set yet. Skipping."; exit 0; fi
-          files=$(git diff --name-only --diff-filter=A HEAD~1 HEAD -- 'announcements/*.md' | sort)
-          for f in $files; do
-            echo "Posting $f"
-            # Discord allows 2000 characters per message: split on blank lines
-            python3 - "$f" > /tmp/chunks.json <<'PY'
-          import json,sys
-          t=open(sys.argv[1],encoding='utf-8').read().strip()
-          out,cur=[],''
-          for para in t.split('\n\n'):
-              add=(cur+'\n\n'+para) if cur else para
-              if len(add)>1900 and cur: out.append(cur); cur=para
-              else: cur=add
-          if cur: out.append(cur)
-          print(json.dumps(out))
+          git diff --name-only --diff-filter=A HEAD~1 HEAD -- announcements | sort > /tmp/new.txt
+          cat /tmp/new.txt
+          python3 - <<'PY'
+          import json, os, time, urllib.request
+          def send(hook, body):
+              req = urllib.request.Request(hook, data=json.dumps(body).encode(), headers={'Content-Type': 'application/json', 'User-Agent': 'MadeUpdates/1.0'})
+              urllib.request.urlopen(req).read()
+              time.sleep(1)
+          def chunks(t):
+              out, cur = [], ''
+              for para in t.split('\n\n'):
+                  add = (cur + '\n\n' + para) if cur else para
+                  if len(add) > 1900 and cur: out.append(cur); cur = para
+                  else: cur = add
+              if cur: out.append(cur)
+              return out
+          for f in open('/tmp/new.txt').read().split():
+              parts = f.split('/')
+              folder = parts[1] if len(parts) > 2 else 'updates'
+              hook = {'updates': os.environ.get('HOOK_UPDATES'), 'news': os.environ.get('HOOK_NEWS'), 'polls': os.environ.get('HOOK_POLLS')}.get(folder)
+              if not hook: print('No webhook set for', folder, '- skipping', f); continue
+              if f.endswith('.json'):
+                  body = json.load(open(f, encoding='utf-8'))
+                  body.setdefault('username', 'Made')
+                  body.setdefault('allowed_mentions', {'parse': ['everyone']})
+                  send(hook, body); print('Posted', f)
+              elif f.endswith('.md'):
+                  for c in chunks(open(f, encoding='utf-8').read().strip()):
+                      send(hook, {'content': c, 'username': 'Made Updates' if folder == 'updates' else 'Made', 'allowed_mentions': {'parse': ['everyone']}})
+                  print('Posted', f)
           PY
-            n=$(python3 -c "import json;print(len(json.load(open('/tmp/chunks.json'))))")
-            for i in $(seq 0 $((n-1))); do
-              python3 -c "import json;c=json.load(open('/tmp/chunks.json'))[$i];print(json.dumps({'content':c,'username':'Made Updates','allowed_mentions':{'parse':['everyone']}}))" > /tmp/body.json
-              curl -sS -f -X POST -H 'Content-Type: application/json' --data @/tmp/body.json "$WEBHOOK"
-              sleep 1
-            done
-          done
