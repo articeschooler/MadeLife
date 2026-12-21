@@ -768,13 +768,13 @@ function makeMan(id){const g=G,c=g.crew.find(c=>c.id===id);if(!c)return;const wh
 const cPay=(g,c)=>Math.round(c.pay*cRank(g,c).p);
 const dKey=(ck,d)=>ck+':'+d.id;
 const mgrOf=(g,ck,d)=>active(g).find(c=>c.run===dKey(ck,d));
-function mgrMul(g,ck,d){const c=mgrOf(g,ck,d);if(!c)return .4;return(.75+c.sk*.055)*(c.loy<35?.8:1)*(isRH(g,c)?1.15:cRank(g,c).i===2?1.05:1);}
+function mgrMul(g,ck,d){const c=mgrOf(g,ck,d);if(!c)return d.fcapo?1:.4;return(.75+c.sk*.055)*(c.loy<35?.8:1)*(isRH(g,c)?1.15:cRank(g,c).i===2?1.05:1);}
 function cityDist(g,ck){return ck===g.city?g.dist:(g.ext&&g.ext[ck]&&g.ext[ck].dist)||[];}
 function mgrClean(g){for(const c of g.crew){if(!c.run)continue;if(c.st!=='a'){delete c.run;continue;}const[ck,id]=c.run.split(':');const d=cityDist(g,ck)[+id];if(!d||d.own!=='you')delete c.run;}if(g.rh!=null){const c=g.crew.find(c=>c.id===g.rh);if(!c||c.st==='d'||c.st==='g'){g.rh=null;if(c){A({crewLoy:-5});log(`Lost your right hand, ${crewName(c)}.`);}}}}
-function mgrAuto(g){mgrClean(g);for(const [ck,dist] of cityList(g))for(const d of dist.filter(d=>d.own==='you')){if(mgrOf(g,ck,d))continue;const c=active(g).filter(c=>!c.run).sort((a,b)=>b.sk-a.sk)[0];if(c)c.run=dKey(ck,d);}}
-function unmanaged(g){let n=0;for(const [ck,dist] of cityList(g))for(const d of dist)if(d.own==='you'&&!mgrOf(g,ck,d))n++;return n;}
+function mgrAuto(g){mgrClean(g);for(const [ck,dist] of cityList(g))for(const d of dist.filter(d=>d.own==='you')){if(d.fcapo||mgrOf(g,ck,d))continue;const c=active(g).filter(c=>!c.run).sort((a,b)=>b.sk-a.sk)[0];if(c)c.run=dKey(ck,d);}}
+function unmanaged(g){let n=0;for(const [ck,dist] of cityList(g))for(const d of dist)if(d.own==='you'&&!d.fcapo&&!mgrOf(g,ck,d))n++;return n;}
 function mgrCard(g){const n=unmanaged(g);if(!n)return'';return`<button class="erastrip" data-a="go" data-x="turf:" style="border-color:#6b3a33"><span class="ek" style="color:#e08a82">Unrun turf</span><span class="et">${n} district${n>1?'s have':' has'} nobody running ${n>1?'them':'it'}, earning 40%. Assign a crew member on the Turf tab.</span><span class="sc">›</span></button>`;}
-function mgrRow(g,d){const c=mgrOf(g,g.city,d);return`<div class="ledger" style="margin-bottom:6px"><div><span>Run by ${c?`<b>${esc(crewName(c))}</b> <span class="muted small">skill ${c.sk}${c.loy<35?' · skimming':''}${isRH(g,c)?' · right hand':''}</span>`:'<span class="neg">nobody (earning 40%)</span>'}</span><button class="btn sm ${c?'':'gold'}" data-a="mgr" data-x="${d.id}">${c?'Change':'Assign'}</button></div></div>`;}
+function mgrRow(g,d){const c=mgrOf(g,g.city,d);return`<div class="ledger" style="margin-bottom:6px"><div><span>Run by ${c?`<b>${esc(crewName(c))}</b> <span class="muted small">skill ${c.sk}${c.loy<35?' · skimming':''}${isRH(g,c)?' · right hand':''}</span>`:d.fcapo?'<span class="muted">one of the family\'s capos</span>':'<span class="neg">nobody (earning 40%)</span>'}</span><button class="btn sm ${c?'':'gold'}" data-a="mgr" data-x="${d.id}">${c?'Change':'Assign'}</button></div></div>`;}
 function mgrPick(id){const g=G,d=g.dist[id];if(!d)return;const k=dKey(g.city,d),cur=mgrOf(g,g.city,d);const a=active(g);
  if(!a.length){toast('You have no crew to put in charge.');return;}
  menu(`Who runs ${d.n}?`,`Every district needs a man in charge. Skill raises what it earns, and a disloyal man skims. Each crew member can run one district.`,
@@ -1482,7 +1482,8 @@ const EV=[
 ];
 function capoUp(g,mode){g.rank=2;const fd=g.dist.filter(d=>d.own==='family');const n=mode==='two'?2:1;for(let i=0;i<n&&fd[i];i++){fd[i].own='you';}A({respect:8,favor:5});log(`Named ${trad(g)?'Capo':'Lieutenant'} in ${FAM(g)}.`);g.npc.sponsor.rel=clamp(g.npc.sponsor.rel+10);
  return`You get your own crew, your own territory, and your own set of problems. ${S(g)} retires to Florida and calls you every Sunday.`;}
-function bossUp(g){g.rank=4;g.npc.boss=null;g.npc.underboss={...person('italian'),rel:60};log(`Became Boss of ${FAM(g)}.`);}
+function bossUp(g){g.rank=4;g.npc.boss=null;g.npc.underboss={...person('italian'),rel:60};famToYou(g);log(`Became Boss of ${FAM(g)}.`);}
+function famToYou(g){let n=0;for(const d of g.dist)if(d.own==='family'){d.own='you';d.fcapo=1;n++;}return n;}
 function newBoss(g,p,ub){const win=chance(p);const b=ub?g.npc.underboss:person('italian');g.npc.boss={...b,age:R(56,66),rel:win?60:5};if(ub)g.npc.underboss={...person('italian'),rel:20};
  if(win){A({favor:20,respect:4});log(`${full(b)} became boss, with your support.`);return`Your man wins. ${full(b)} remembers who stood with him early.`;}
  A({favor:-25});g.favor=Math.min(g.favor,25);log(`${full(b)} became boss. You backed the other side.`);return`Your man loses. ${full(b)} takes the chair, and remembers who stood against him.`;}
@@ -2042,7 +2043,7 @@ function loadSave(){try{const s=localStorage.getItem('made_save');if(!s)return n
 
 function syncHH(){const h=document.getElementById('hdr');if(h&&!h.classList.contains('hidden'))document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');}
 window.addEventListener('resize',()=>requestAnimationFrame(syncHH));
-const VERSION='1.7.1';
+const VERSION='1.7.2';
 /* ================= SOUND ================= */
 /* Everything is synthesized: a slow Sicilian-style minor waltz (mandolin tremolo, low strings, upright bass)
    through a room reverb, and soft, low sound effects (bills riffling, a gunshot with a tail, a string swell). */
@@ -2700,7 +2701,7 @@ function claimGoal(k){const g=G,gl=GOALS.find(x=>x.k===k);if(!gl||g.goals[k]||!g
 /* ================= RENDER ================= */
 let ADVALL=false;let SUB={life:'week',turf:'map',people:'blood',law:'status',shop:'guns'},CREWOPEN=null,RKOPEN=false,SHOPALL=false;
 function lim(arr,n){if(SHOPALL||arr.length<=n+1)return arr.join('');return arr.slice(0,n).join('')+`<button class="btn sm" data-a="shopall">Show ${arr.length-n} more ▾</button>`;}
-function render(){if(!G||G.ending)return;if(G.f&&!G.f.mgr0){mgrAuto(G);G.f.mgr0=1;}if(G.tut){if(TAB==='turf')G.tut.turf=1;if(TAB==='law')G.tut.law=1;}renderHdr();renderTabs();const v=$('#view');
+function render(){if(!G||G.ending)return;if(fam(G)&&G.rank===4&&G.dist.some(d=>d.own==='family'))famToYou(G);if(G.f&&!G.f.mgr0){mgrAuto(G);G.f.mgr0=1;}if(G.tut){if(TAB==='turf')G.tut.turf=1;if(TAB==='law')G.tut.law=1;}renderHdr();renderTabs();const v=$('#view');
  v.innerHTML=({life:vLife,crew:vCrew,turf:vTurf,biz:vBiz,people:vPeople,law:vLaw,shop:vShop}[TAB]||vLife)(G);}
 const orgName=g=>fam(g)?FAM(g):g.famName||'Independent';
 const subseg=(tab,opts)=>`<div class="seg sub">${opts.map(([k,n])=>`<button data-a="sub" data-x="${tab}:${k}" class="${SUB[tab]===k?'on':''}">${n}</button>`).join('')}</div>`;
