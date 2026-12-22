@@ -662,7 +662,7 @@ function A(o){const g=G;for(const k in o){let v=o[k];if(!v)continue;
  if(v>0&&(k==='heat'||k==='inv'))v*=k==='inv'?Math.pow(noto(g),1.3)*eraF(g,'inv'):noto(g)*eraF(g,'heatA');if(k==='pol'&&v>0)v*=eraF(g,'pol');
  if(k==='respect'&&v>0&&!REPX&&g.s.respect<45)v*=.6;
  if(k==='kills'&&v>0)sfx('shot');
- if(k in g.s){const b=g.s[k];g.s[k]=clamp(b+v);v=g.s[k]-b;if(k==='health'&&o[k]<0&&o.hurt!==0)g.y.hurt=1;}
+ if(k in g.s){const b=g.s[k];g.s[k]=clamp(b+v);v=g.s[k]-b;if(k==='respect'&&v<0)respDrop(g,v);if(k==='health'&&o[k]<0&&o.hurt!==0)g.y.hurt=1;}
  else if(k==='dirty'){g.dirty+=v;if(v>0){g.earned+=v;if(v>=5000)sfx('cash');}}
  else if(k==='clean'){g.clean+=v;if(v>0)g.earned+=v;}
  else if(k==='cash'){if(v>0){g.dirty+=v;g.earned+=v;if(v>=5000)sfx('cash');}else spend(-v);}
@@ -2053,7 +2053,7 @@ function economy(){const g=G;if(g.ending)return showEnding();const t=T(g),M=1/52
  if(g.mistress)g.mistress.rel=clamp(g.mistress.rel-6*M);
  if(g.dating){pFix(g.dating);g.dating.rel=clamp(g.dating.rel-.35);if(g.dating.rel<12){const p=g.dating;notes.push(`<span class="neg">${p.first} ended it. You stopped showing up.</span>`);log(`${p.first} broke up with you.`);if(p.inv>=2)A({inv:4});g.dating=null;}}
  g.f.gfRisk=Math.max(0,(g.f.gfRisk||0)-.1);
- try{ambTick(g,notes);wireTick(g,notes);styleTick(g,notes);styleWeek(g);eraWeek(g);mgrClean(g);if(g.rh!=null&&active(g).some(c=>c.id===g.rh))for(const c of active(g))if(c.id!==g.rh)c.loy=clamp(c.loy+.05);if(g.emp.includes('president')&&!g.prison)g.s.heat=clamp(g.s.heat-4);if(!(g.news||[]).some(n=>n.t===T(g))&&chance(.3))news(g,fillerNews(g));}catch(e){console.error(e)}
+ try{ambTick(g,notes);wireTick(g,notes);styleTick(g,notes);styleWeek(g);eraWeek(g);respWeek(g,notes);mgrClean(g);if(g.rh!=null&&active(g).some(c=>c.id===g.rh))for(const c of active(g))if(c.id!==g.rh)c.loy=clamp(c.loy+.05);if(g.emp.includes('president')&&!g.prison)g.s.heat=clamp(g.s.heat-4);if(!(g.news||[]).some(n=>n.t===T(g))&&chance(.3))news(g,fillerNews(g));}catch(e){console.error(e)}
  if(fam(g)&&g.rank<4){const base=g.tribute==='honest'?1:-1;g.favor=clamp(g.favor+(base+(L.trib>100000?2:0))*M);}
  if(!g.yt)g.yt={inc:0,out:0,h0:g.s.heat,i0:g.inv,notes:[]};g.yt.inc+=inc+Math.max(0,BZ.net);g.yt.out+=out+Math.max(0,-BZ.net);g.yt.notes.push(...notes.map(n=>'Wk '+(g.week+1)+' — '+n));
  g.lastWeek={inc,out,net:inc-out};
@@ -2090,7 +2090,7 @@ function loadSave(){try{const s=localStorage.getItem('made_save');if(!s)return n
 
 function syncHH(){const h=document.getElementById('hdr');if(h&&!h.classList.contains('hidden'))document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');}
 window.addEventListener('resize',()=>requestAnimationFrame(syncHH));
-const VERSION='1.8.3';
+const VERSION='1.8.4';
 /* ================= SOUND ================= */
 /* Everything is synthesized: a slow Sicilian-style minor waltz (mandolin tremolo, low strings, upright bass)
    through a room reverb, and soft, low sound effects (bills riffling, a gunshot with a tail, a string swell). */
@@ -2641,6 +2641,18 @@ stEV('sc13',1930,17,{title:'Public Enemy Number One',tx:g=>{news(g,'Crime commis
 stEV('sc14',1931,40,{title:'United States v. Caponi',inPrison:false,tx:g=>{const irs=Math.round(clamp(g.inv,0,100));return`They couldn't prove a single murder. So they followed the money. A team of Treasury accountants has spent two years building a case that you never paid tax on your income.\n\nYour federal case stands at ${irs}. Your lawyers have arranged a plea deal for a light sentence, but rumor says the judge may not honor it.\n\nOn the morning of the trial, the judge swaps your jury for a fresh panel your men have never met.`;},
  ch:[{t:'Fight it in court',s:'Your case, laundering, lawyers and discretion decide it',p:g=>clamp(.62-g.inv/180+(g.lawyer||0)*.07+g.s.discretion/300-(g.dirty>500000?.12:0),.05,.85),f:(g,w)=>{if(w){g.f.hb=150;A({respect:15});news(g,'Caponi acquitted! Government\'s tax case collapses',1);return'The jury comes back in eight hours. Not guilty. You walk out the front door of the federal building, light a cigar, and wave to the cameras.\n\nYou beat history.';}news(g,'Caponi convicted of tax evasion. Eleven years',1);return'Guilty. The judge gives you eleven years, the longest sentence ever handed out for tax evasion. '+sentence(g,11);}},
   {t:'Take the plea deal',s:'Two and a half years. If the judge goes along',p:g=>clamp(.35+g.pol/250,.1,.7),f:(g,w)=>{if(w){g.f.hb=60;news(g,'Caponi pleads guilty. Two and a half years',1);return'The judge accepts the deal. Two and a half years. You\'ll be home before Sonny finishes grade school. '+sentence(g,2.5);}news(g,'Judge rejects Caponi plea deal. Eleven years',1);return'The judge says he won\'t be bound by any deal. The trial goes ahead, and you lose. Eleven years. '+sentence(g,11);}}]});
+
+/* ================= RESPECT, LOYALTY AND BETRAYAL ================= */
+function respDrop(g,v){if(!(v<0))return;const d=-v;g.f.rdrop=(g.f.rdrop||0)+d;for(const c of active(g))c.loy=clamp(c.loy-d*(isRH(g,c)?.8:1.6));}
+function respWeek(g,notes){const d=g.f.rdrop||0;g.f.rdrop=0;if(d<=0||g.prison)return;
+ for(const c of active(g)){if(isRH(g,c)||c.loy>=30)continue;if(chance(Math.min(.5,.08+d*.025+(30-c.loy)/100))){c.st='g';if(c.run)delete c.run;notes.push(`${crewName(c)} walked away. He doesn't take orders from a man nobody respects.`);log(`${crewName(c)} left after your respect fell.`);}}
+ const t=active(g).filter(c=>!isRH(g,c)&&c.loy<15).sort((a,b)=>a.loy-b.loy)[0];
+ if(t&&d>=3&&T(g)-(g.f.coupT||-999)>=26&&chance(Math.min(.12,.03+d*.006))){g.f.coupT=T(g);g.y.coup=t.id;g.f.coupQ=1;}}
+function coupOdds(g){const c=g.crew.find(c=>c.id===g.y.coup);return clamp(.45+g.s.violence/300+g.s.street/400+g.s.discretion/500+g.s.health/600+(g.rh!=null&&active(g).some(c=>c.id===g.rh)?.12:0)+((g.ops&&g.ops.armor)?.08:0)+((g.ops&&g.ops.army)?.1:0)+((g.guns||[]).length?.05:0)-(c?c.sk*.025:0),.25,.92);}
+EV.push({id:'coup',force:12,cd:0,cond:g=>g.f.coupQ&&g.y.coup&&!g.prison,title:'A Knife in the Dark',kick:'Betrayal',
+ text:g=>{g.f.coupQ=0;const c=g.crew.find(c=>c.id===g.y.coup);return`Your respect has been slipping, and everyone has noticed. ${c?crewName(c):'One of your own'} has noticed most of all.\n\nHe asks you to take a ride. "Just you and me, boss. Something I want to show you." On the back seat there's a plastic tarp.`;},
+ ch:[{t:'Go for your gun first',s:'Violence, street sense, health. Your right hand and bodyguards help',p:g=>coupOdds(g),f:(g,w)=>{const c=g.crew.find(c=>c.id===g.y.coup);if(w){if(c)c.st='d';A({fear:8,respect:4,crewLoy:6,kills:1,heat:6});return`You see it in the mirror a second before he moves. You're faster. ${c?c.first:'He'} doesn't come back from the ride, and the rest of the crew gets very loyal, very quickly.`;}if(chance(.5)){A({health:-45});if(c)c.st='g';return`The first shot goes through your side. You get the door open and roll into the street. ${c?c.first:'He'} drives off, and you spend a month in a hospital bed wondering who else is in on it.`;}end('whacked',`It was ${c?crewName(c):'one of his own men'} who did it. Nobody follows a man they've stopped respecting.`);return'';}},
+  {t:'Smell it and refuse the ride',s:'Discretion. You keep your life, maybe not your crew',p:g=>clamp(odds(g.s.discretion,g.s.street,45)+.1,.3,.9),f:(g,w)=>{const c=g.crew.find(c=>c.id===g.y.coup);if(w){if(c)c.st='g';A({respect:2,crewLoy:-3});return`"Another time." You watch his face fall. By morning he's left town, and you know exactly why.`;}A({health:-25,crewLoy:-5});if(c)c.st='g';return`He tries it anyway, in the parking lot. You take a knife in the arm and he runs. Half the crew heard about it before you got stitched up.`;}}]});
 
 /* ================= A FAMILY ON ITS LAST LEG ================= */
 const lastLeg=g=>liveR(g).find(r=>!r.dead&&(r.str<=12||(g.dist.filter(d=>d.own===r.id).length<=1&&r.str<=20))&&T(g)-(g.f['ll'+r.id]||-999)>=26);
