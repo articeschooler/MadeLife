@@ -36,7 +36,10 @@ jobs:
               parts = f.split('/')
               folder = parts[1] if len(parts) > 2 else 'updates'
               hook = {'updates': os.environ.get('HOOK_UPDATES'), 'news': os.environ.get('HOOK_NEWS'), 'polls': os.environ.get('HOOK_POLLS')}.get(folder)
-              if not hook: print('No webhook set for', folder, '- skipping', f); continue
+              sent_to = folder
+              if not hook and folder == 'news': hook, sent_to = os.environ.get('HOOK_UPDATES'), 'updates (no announcements webhook saved)'
+              if not hook: print(f'::warning::No webhook set for {folder}, skipped {f}'); continue
+              print(f'::notice::Sending {f} to {sent_to}')
               if f.endswith('.json'):
                   body = json.load(open(f, encoding='utf-8'))
                   body.setdefault('username', 'Made')
