@@ -702,7 +702,7 @@ function apMax(g){if(g.prison)return 1;return 2+(rankNum(g)>=2?1:0)+(isTop(g)?1:
 let REPX=0;
 /* how much anyone cares about you: a nobody draws little heat and no federal interest */
 function noto(g){if(!g)return 1;const nw=Math.max(1,netWorth(g));return clamp(.3+Math.max(0,g.s.respect-15)/90+(fam(g)?g.rank*.08:0)+(isTop(g)?.3:0)+Math.min(.3,Math.max(0,Math.log10(nw)-5)*.1)+(g.kills||0)*.03,.3,1);}
-function maxCrew(g){return fam(g)?(g.rank===4?Math.max(18,6+2*allD(g).length):[2,4,8,12,18][g.rank]+(g.f.ceiling?2:0)):g.famName?6+2*allD(g).length:g.s.respect<45?3:3+2*allD(g).length;}
+function maxCrew(g){const n=allD(g).length,boss=!!g.famName||(fam(g)&&g.rank===4);const turf=boss?6+2*n:(g.s.respect<45?3:3+2*n);const rank=fam(g)?[2,4,8,12,18][g.rank]+(g.f.ceiling?2:0):0;return Math.max(rank,turf);}
 function crewStr(g){let S=0;for(const c of active(g))S+=c.sk*({enforcer:1.6,shooter:2.2,driver:.8}[c.role]||.6);let s=g.s.violence/6+g.s.fear/8+60*(1-Math.exp(-S/60))+S*.05;if(fam(g)&&g.favor>=60)s+=8;if(g.ops&&g.ops.cache)s+=8;if(g.ops&&g.ops.armor)s+=3;if(g.ops&&g.ops.army)s+=18;for(const k of (g.guns||[]))s+=GUNS[k].cs;s+=(g.f.armory||0)*3;for(const b of bizHas(g,'str'))s+=2*b.l;return Math.round(s);}
 function netWorth(g){let a=cash(g);for(const b of (g.biz||[]))a+=bizVal(b);for(const k in LS)a+=LS[k].t[g.life[k]||0][1]*.6;for(const d of allD(g))for(const r of d.rk)a+=RK[r].c*.8;for(const v of g.ventures)a+=VEN[v].c*.8;for(const k of (g.emp||[]))a+=EMP[k].c*.7;for(const k in (g.ops||{}))a+=OPS[k].c*.5;for(const k of (g.guns||[]))a+=GUNS[k].c*.5;return a;}
 function slots(d){return 2+d.w;}
@@ -2090,7 +2090,7 @@ function loadSave(){try{const s=localStorage.getItem('made_save');if(!s)return n
 
 function syncHH(){const h=document.getElementById('hdr');if(h&&!h.classList.contains('hidden'))document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');}
 window.addEventListener('resize',()=>requestAnimationFrame(syncHH));
-const VERSION='1.8.1';
+const VERSION='1.8.2';
 /* ================= SOUND ================= */
 /* Everything is synthesized: a slow Sicilian-style minor waltz (mandolin tremolo, low strings, upright bass)
    through a room reverb, and soft, low sound effects (bills riffling, a gunshot with a tail, a string swell). */
