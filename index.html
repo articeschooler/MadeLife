@@ -753,6 +753,53 @@ function mkCrew(){const g=G;const her=trad(g)&&fam(g)&&chance(.7)?'italian':pick
  const pay=kid?Math.round((sk*2500+gr*30)/500)*500:Math.round((sk*6000+gr*80)/1000)*1000;
  return{id:G.uid++,...p,her,nick:chance(.45)?pick(NICKS):'',role,sk,loy:R(40,70),gr,pay,sign:kid?sk*600:sk*2500,st:'a',out:0,rat:false,yrs:0};}
 
+/* ================= DAILY BONUS ================= */
+const DKEY='made_daily';
+const dToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const dDiff=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+function dLoad(){try{return JSON.parse(localStorage.getItem(DKEY))||{};}catch(e){return{};}}
+function dSave(d){try{localStorage.setItem(DKEY,JSON.stringify(d));}catch(e){}}
+let DAILY_SEEN=null;
+function dNextStreak(d){if(!d.last)return 1;const gap=dDiff(d.last,dToday());if(gap<=0)return d.streak||1;if(gap===1)return(d.streak||0)+1;return 1;}
+function dLive(){const d=dLoad();if(!d.last)return 0;return dDiff(d.last,dToday())<=1?(d.streak||0):0;}
+function dPerk(g){if(!g||g.ch)return 1;const s=dLive();return s>=30?1.05:s>=14?1.03:s>=7?1.01:1;}
+const dAvail=()=>{const d=dLoad();return d.last!==dToday();};
+const DMILE={3:{n:'Cooled off',d:'Heat −10',f:g=>A({heat:-10})},7:{n:'A week of loyalty',d:'+5 respect, +1 move. Unlocks +1% income',f:g=>{A({respect:5});g.ap+=1;}},14:{n:'The crew notices',d:'Crew +10 loyalty. Unlocks +3% income',f:g=>A({crewLoy:10})},21:{n:'A friend downtown',d:'Federal case −10',f:g=>A({inv:-10})},30:{n:'Made legend',d:'Triple payout, +10 respect. Unlocks +5% income and a gold crown on the leaderboard',f:g=>A({respect:10})}};
+function dMile(s){if(DMILE[s])return DMILE[s];if(s>30&&s%7===0)return{n:'Weekly tribute',d:'+5 respect, heat −10, +1 move',f:g=>{A({respect:5,heat:-10});g.ap+=1;}};return null;}
+function dCash(g,s){const m=1+.25*(Math.min(s,30)-1)+(s>30?.05*(s-30):0);return Math.round(sc(g,5400)*Math.min(m,14)*(s===30?3:1)/50)*50;}
+function dStrip(g,s){let h='';const start=Math.max(1,s-2);for(let i=start;i<start+7;i++){const m=dMile(i),cur=i===s;h+=`<div style="flex:1;min-width:0;text-align:center;padding:7px 2px;border-radius:7px;border:1px solid ${cur?'var(--gd)':'#2c2c30'};background:${i<s?'#15150f':cur?'#221c10':'transparent'};opacity:${i<s?.55:1}"><div style="font-size:9.5px;letter-spacing:1.2px;color:${cur?'var(--gd)':'var(--mu)'}">DAY ${i}</div><div style="font-size:12px;margin-top:3px" class="mono">${moneyS?moneyS(dCash(g,i)):money(dCash(g,i))}</div><div style="font-size:12px;height:14px;color:var(--gd)">${m?'★':''}</div></div>`;}return`<div style="display:flex;gap:5px;margin:12px 0 6px">${h}</div>`;}
+function dWhy(g,s){const day=dDiff('2026-01-01',dToday());const D=myD(g),c=active(g),dn=D.length?D[(day+s)%D.length].n:(g.dist[day%g.dist.length]||{n:'the neighborhood'}).n,cn=c.length?crewName(c[(day*7+s)%c.length]):'One of the kids from the corner',city=CITIES[g.city].n;
+ const L=[`The bakery on the corner of ${dn} opens early just for you. Under the cannoli, wrapped in wax paper, is an envelope. The owner doesn't say a word. He doesn't have to.`,
+ `${cn} slides into the booth across from you and pushes a newspaper over. Folded inside: this week's cut from ${dn}. "Everybody's paid up, boss. Nobody's late."`,
+ `A shopkeeper you protected last winter waits outside your car. "My daughter got married on Saturday. My family owes you." He presses an envelope into your hand and won't take it back.`,
+ `The card game in the back of the social club ran until sunrise. The house always wins, and the house is you.`,
+ `A city councilman's driver leaves a gift basket at your door. Wine, imported cheese, and a thick envelope tucked under the prosciutto. Next month's zoning vote is in ${dn}.`,
+ `The longshoremen haven't forgotten who settled their strike. Every crate that comes off the boat in ${city} pays a little something to a friend.`,
+ `Your bookie hands you the week's book over espresso. A big favorite lost on Sunday. Half of ${city} bet on him. You didn't.`,
+ `A widow from ${dn} sends her grandson with a tray of lasagna and an envelope. You paid for her husband's funeral. In this life, nobody forgets a kindness.`,
+ `${cn} comes back from the docks with salt on his shoes and a smile. "A truck fell off the back of a truck, boss." Your share is already counted.`,
+ `The priest at St. Anthony's shakes your hand after Mass. The church got a new roof. The envelope in your coat pocket wasn't there before.`];
+ if(s===1)return`You're new to this, but people already know your name in ${dn}. A man you've never met buys your coffee and leaves an envelope on the saucer. "Welcome to the neighborhood."`;
+ if(s===30)return`Thirty days without missing a beat. The whole family comes to pay respects: the capos, the soldiers, the shopkeepers, the cops on the payroll. One by one they kiss your ring and leave an envelope on the table. Tonight, you're a legend.`;
+ if(dMile(s))return`A week of showing your face has a way of changing things. ${L[(day+s)%L.length]}`;
+ return L[(day+s)%L.length];}
+function dailyShow(){const g=G;if(!g||g.ch||g.ending)return;const d=dLoad();const s=dNextStreak(d);const broke=d.last&&dDiff(d.last,dToday())>1;const m=dMile(s);const cash=dCash(g,s);
+ const next=[...Array(40).keys()].map(i=>s+1+i).find(i=>dMile(i));const nm=dMile(next);
+ CUR={title:'Daily Tribute',ch:[]};FX=[];
+ $('#mbox').innerHTML=`<div class="ekick">Day ${s} streak${d.best>s?` · best ${d.best}`:''}</div><div class="etitle">Daily Tribute</div><div class="etext">${broke?`<p class="neg">You missed a day. Your ${d.streak}-day streak is gone. Back to day 1.</p>`:''}<p style="font-style:italic">${dWhy(g,s)}</p><p class="muted small">Show your face every day and the envelopes get fatter. Some days there's a surprise inside.</p>${dLive()>=7?`<p class="pos small">Streak perk active: +${Math.round((dPerk(g)-1)*100)}% income while your streak lives.</p>`:''}${dStrip(g,s)}<div class="ledger" style="margin-top:10px"><div><span>Today</span><b class="pos mono">+$${cash.toLocaleString()}</b></div>${m?`<div><span>★ ${m.n}</span><b>${m.d}</b></div>`:''}${nm?`<div><span class="muted">Next ★ on day ${next}</span><span class="muted">${nm.n}</span></div>`:''}</div><p class="muted small" style="margin-top:8px">Come back tomorrow to keep the streak alive. Miss a single day and it starts over at day 1, and your income perks go with it.</p></div><div class="choices"><button class="choice gold" data-a="daily" style="text-align:center"><b>Collect $${cash.toLocaleString()}</b></button></div>`;
+ $('#modal').classList.remove('hidden');sfx&&sfx('cash');}
+function dJackpot(g,s,cash){if(!chance(Math.min(.15,.06+s*.003)))return null;const opts=[];
+ opts.push({n:'Ten envelopes',d:`10× cash: +$${(cash*9).toLocaleString()} more`,f:()=>A({clean:cash*9})});
+ const gun=Object.keys(GUNS).filter(k=>!(g.guns||[]).includes(k)).sort((a,b)=>GUNS[a].c-GUNS[b].c)[0];if(gun)opts.push({n:'A gift from a gunsmith',d:`Free ${GUNS[gun].n}`,f:()=>{const w=GUNS[gun];g.guns=g.guns||[];g.guns.push(gun);A({violence:w.v,fear:w.f,respect:w.r||0});}});
+ if(g.lawyer!=null&&g.lawyer<LAWT.length-1)opts.push({n:'A lawyer owes you',d:`Free upgrade to ${LAWT[g.lawyer+1].n}`,f:()=>{g.lawyer++;}});
+ const ds=myD(g).filter(d=>d.rk.length<(d.w>=3?4:3));const rks=Object.keys(RK).filter(k=>!rackOk(g,k));if(ds.length&&rks.length){const d=pick(ds),avail=rks.filter(k=>!d.rk.includes(k)).sort((a,b)=>RK[a].c-RK[b].c).slice(0,4);if(avail.length){const k=pick(avail);opts.push({n:'A business falls in your lap',d:`Free ${RK[k].n} in ${d.n}`,f:()=>{d.rk.push(k);}});}}
+ return pick(opts);}
+function dailyClaim(){const g=G;if(!g||!dAvail()){closeModal();return;}const d=dLoad();const s=dNextStreak(d);const cash=dCash(g,s);const m=dMile(s);
+ A({clean:cash});if(m)m.f(g);const jp=dJackpot(g,s,cash);if(jp){jp.f();log(`Mystery envelope: ${jp.d}.`);}g.earned=(g.earned||0)+cash;d.last=dToday();d.streak=s;d.best=Math.max(d.best||0,s);d.total=(d.total||0)+1;dSave(d);log(`Collected the daily tribute: ${money(cash)} (day ${s}).`);
+ if(jp){CUR={title:'Mystery Envelope',ch:[]};FX=[];showResult(`Inside today's envelope there's something extra.\n\n★ ${jp.n}\n${jp.d}`,true);$('#modal').classList.remove('hidden');}else{closeModal();toast(`+$${cash.toLocaleString()}${m?' · '+m.n:''}`,true);}try{save();}catch(e){}render();}
+function dailyCard(g){if(g.ch||!dAvail())return'';const s=dNextStreak(dLoad());return`<button class="erastrip" data-a="dailyopen"><span class="ek">Daily tribute</span><span class="et">Day ${s} envelope is waiting: $${dCash(g,s).toLocaleString()}${dMile(s)?' + ★ bonus':''}</span><span class="sc">›</span></button>`;}
+function dailyAuto(){if(!G||G.ch||G.ending||!dAvail()||DAILY_SEEN===dToday())return;if(!$('#modal').classList.contains('hidden'))return;setTimeout(()=>{if(G&&!G.ending&&DAILY_SEEN!==dToday()&&dAvail()&&$('#modal').classList.contains('hidden')){DAILY_SEEN=dToday();dailyShow();}},400);}
+
 /* ================= GRIND, DISTRICT BOSSES, CREW RANKS ================= */
 function gStage(g){if(lateGame(g))return'late';if(netWorth(g)<2e6&&rankNum(g)<3)return'early';return'mid';}
 const GRIND={early:{inc:.9,heat:1.05,up:1},mid:{inc:.7,heat:1.15,up:1.15},late:{inc:.6,heat:1.3,up:1.3}};
@@ -788,7 +835,7 @@ function makeRH(id){const g=G,c=g.crew.find(c=>c.id===id);if(!c)return;if(cRank(
 function netBonus(g){let cities=0,tot=0,deep=0;for(const [ck,dist] of cityList(g)){const n=dist.filter(d=>d.own==='you').reduce((a,d)=>a+d.rk.length,0);tot+=n;if(n>=3)cities++;if(n>=10)deep+=.1;if(n>=20)deep+=.15;}
  const b=cities>1?(cities-1)*.25+deep+(tot>=30?.15:0)+(tot>=60?.3:0):0;return{cities,tot,b:Math.min(b,1.5)};}
 function ledger(g,roll){
- const v=()=>roll?(0.85+Math.random()*0.3):1;const eb=empireBonus(g);const gi=grd(g,'inc');
+ const v=()=>roll?(0.85+Math.random()*0.3):1;const eb=empireBonus(g);const gi=grd(g,'inc')*dPerk(g);
  let rk=0,heat=0,laund=0,sec=0;
  for(const [ck,dist] of cityList(g)){const mine=dist.filter(d=>d.own==='you');const ce=ebN(mine.length),cm=cityMult(g,ck),hf=cm>1?1.4:1;for(const d of mine){const mm=mgrMul(g,ck,d);sec+=SEC[d.sec||0].u;for(const k of d.rk){if((d.dmg||[]).includes(k))continue;const r=RK[k];let inc=r.i*(0.7+0.3*d.w)*(1+g.s.business/200)*ce*cm*eraMul(g,k)*styleRk(g,k)*(lateGame(g)?1.15:.8)*mm*gi;if(trad(g)&&r.trad)inc*=1.25;if(!trad(g)&&(r.drug||r.mod))inc*=1.2;rk+=inc*v();heat+=r.h*hf;laund+=r.l||0;}}}
  const nb=netBonus(g).b;rk*=1+nb;
@@ -1634,7 +1681,7 @@ function bizTick(g,notes){const t=T(g);let net=0,washed=0;
    if(chance(auditChance(g,b))&&!g.f.audit)g.f.audit=b.id;}}
  for(const b of bizHas(g,'heat'))if(!g.prison)g.s.heat=clamp(g.s.heat-.3*b.l);
  for(const b of bizHas(g,'ipo'))if(b.l>=3&&!b.ipo&&chance(.004*b.l)){b.ipo=1;const w=Math.round(BIZ[b.k].c*R(4,9)*bizFr(b));g.clean+=w;g.earned+=w;notes&&notes.push(`<span class="pos">Your tech startup went public. Your shares are worth ${money(w)}.</span>`);log(`Tech startup IPO: ${money(w)}.`);toast(`IPO! +${money(w)} clean`,true);}
-if(net>0)net*=grd(g,'inc');g.clean+=net;if(net>0)g.earned+=net;if(net<0)spendClean(-net);
+if(net>0)net*=grd(g,'inc')*dPerk(g);g.clean+=net;if(net>0)g.earned+=net;if(net<0)spendClean(-net);
  g.lastBiz={net,washed};return{net,washed};}
 function bizBuy(k){const g=G,B=BIZ[k];if(cash(g)<B.c){toast('Needs '+money(B.c));return;}FX=[];const dirty=spendClean(B.c);bizList(g).push({id:g.uid++,k,l:1,e:70,m:false,ld:0});if(k==='pr')A({pol:5});A({business:.5,respect:.3,inv:dirtyInv(dirty)});log(`Opened a ${B.n.toLowerCase()}.`);CUR={title:B.n,ch:[]};showResult(`${B.d}\n\nIt's yours, on paper and in real life. Check on it, or hire a manager, or it slowly goes to seed.${dirty?`\n\n${money(dirty)} of the price was dirty cash. That's a paper trail.`:''}`);$('#modal').classList.remove('hidden');}
 function bizAct(x){const g=G;const[a,id]=x.split(':');const b=bizList(g).find(b=>b.id===+id);if(!b)return;const B=BIZ[b.k];
@@ -2043,7 +2090,7 @@ function loadSave(){try{const s=localStorage.getItem('made_save');if(!s)return n
 
 function syncHH(){const h=document.getElementById('hdr');if(h&&!h.classList.contains('hidden'))document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');}
 window.addEventListener('resize',()=>requestAnimationFrame(syncHH));
-const VERSION='1.7.2';
+const VERSION='1.8.0';
 /* ================= SOUND ================= */
 /* Everything is synthesized: a slow Sicilian-style minor waltz (mandolin tremolo, low strings, upright bass)
    through a room reverb, and soft, low sound effects (bills riffling, a gunshot with a tail, a string swell). */
@@ -2168,9 +2215,9 @@ function hofRecord(g){const h=HOF();const id=g.lifeId||(g.lifeId=Date.now()+'');
 
 /* ================= LEADERBOARD ================= */
 async function lbPost(){const g=G;if(!g||!g.ending||g.f.posted)return;const b=$('#lbpost');if(b){b.disabled=true;b.textContent='Posting…';}
- try{const r=await fetch('/api/scores',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:pname(g).slice(0,40),lg:legacy(g),nw:Math.round(netWorth(g)),age:g.age,end:g.ending.t,city:CITIES[g.home||g.city].n,gen:g.gen||1})});if(!r.ok)throw 0;g.f.posted=1;if(b)b.textContent='Posted ✓';toast('Your legacy is on the board.',true);}
+ try{const r=await fetch('/api/scores',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:pname(g).slice(0,40),gold:!g.ch&&dLive()>=30,lg:legacy(g),nw:Math.round(netWorth(g)),age:g.age,end:g.ending.t,city:CITIES[g.home||g.city].n,gen:g.gen||1})});if(!r.ok)throw 0;g.f.posted=1;if(b)b.textContent='Posted ✓';toast('Your legacy is on the board.',true);}
  catch(e){if(b){b.disabled=false;b.textContent='Post to the world leaderboard';}toast('The leaderboard works on madelifesim.com.');}}
-async function lbLoad(){const el=$('#lbbox');if(!el)return;try{const r=await fetch('/api/scores');if(!r.ok)throw 0;const d=await r.json();el.innerHTML=d.length?d.map((s,i)=>`<div class="hofrow"><b>${i+1}</b><span>${esc(s.name)}<i>${esc(s.end)} · ${esc(s.city)} · age ${s.age}${s.gen>1?` · gen ${s.gen}`:''}</i></span><em>${s.lg}</em></div>`).join(''):'<div class="muted small">No one has posted yet. Be the first.</div>';}
+async function lbLoad(){const el=$('#lbbox');if(!el)return;try{const r=await fetch('/api/scores');if(!r.ok)throw 0;const d=await r.json();el.innerHTML=d.length?d.map((s,i)=>`<div class="hofrow"><b>${i+1}</b><span${s.gold?' style="color:var(--gd)"':''}>${s.gold?'👑 ':''}${esc(s.name)}<i>${esc(s.end)} · ${esc(s.city)} · age ${s.age}${s.gen>1?` · gen ${s.gen}`:''}</i></span><em>${s.lg}</em></div>`).join(''):'<div class="muted small">No one has posted yet. Be the first.</div>';}
  catch(e){el.innerHTML='<div class="muted small">The world leaderboard loads on madelifesim.com.</div>';}}
 function renderHOF(){const h=HOF();$('#hdr').classList.add('hidden');$('#dock').classList.add('hidden');const n=Object.keys(h.ach).length;
  const ub=Object.entries(BGS).filter(([k,b])=>b.need).map(([k,b])=>`<div class="small" style="margin:3px 0;color:${n>=b.need?'var(--gn)':'var(--mu)'}">${n>=b.need?'✓':'🔒'} ${b.n} <span class="muted">(${b.need} achievements)</span></div>`).join('');
@@ -2701,7 +2748,7 @@ function claimGoal(k){const g=G,gl=GOALS.find(x=>x.k===k);if(!gl||g.goals[k]||!g
 /* ================= RENDER ================= */
 let ADVALL=false;let SUB={life:'week',turf:'map',people:'blood',law:'status',shop:'guns'},CREWOPEN=null,RKOPEN=false,SHOPALL=false;
 function lim(arr,n){if(SHOPALL||arr.length<=n+1)return arr.join('');return arr.slice(0,n).join('')+`<button class="btn sm" data-a="shopall">Show ${arr.length-n} more ▾</button>`;}
-function render(){if(!G||G.ending)return;if(fam(G)&&G.rank===4&&G.dist.some(d=>d.own==='family'))famToYou(G);if(G.f&&!G.f.mgr0){mgrAuto(G);G.f.mgr0=1;}if(G.tut){if(TAB==='turf')G.tut.turf=1;if(TAB==='law')G.tut.law=1;}renderHdr();renderTabs();const v=$('#view');
+function render(){if(!G||G.ending)return;if(fam(G)&&G.rank===4&&G.dist.some(d=>d.own==='family'))famToYou(G);if(G.f&&!G.f.mgr0){mgrAuto(G);G.f.mgr0=1;}if(G.tut){if(TAB==='turf')G.tut.turf=1;if(TAB==='law')G.tut.law=1;}renderHdr();renderTabs();dailyAuto();const v=$('#view');
  v.innerHTML=({life:vLife,crew:vCrew,turf:vTurf,biz:vBiz,people:vPeople,law:vLaw,shop:vShop}[TAB]||vLife)(G);}
 const orgName=g=>fam(g)?FAM(g):g.famName||'Independent';
 const subseg=(tab,opts)=>`<div class="seg sub">${opts.map(([k,n])=>`<button data-a="sub" data-x="${tab}:${k}" class="${SUB[tab]===k?'on':''}">${n}</button>`).join('')}</div>`;
@@ -2733,7 +2780,7 @@ function vLife(g){const L=ledger(g,false);ensureStory(g);favRefresh(g);const sub
   <div style="margin-top:10px">${st2('Good behavior',g.gb??60,(g.gb??60)>=60?'var(--gn)':(g.gb??60)>=40?'#d7b57a':'var(--rd)')}</div>
   <div class="muted small" style="margin-top:6px">${(g.gb??60)>=40?`Next good-time credit in ${52-((g.served||0)%52)} wk: about ${Math.round(8*(g.gb??60)/100)} weeks off.`:'Below 40, you earn no good-time credit.'}${g.gtEarned?` Earned so far: ${g.gtEarned} wk.`:''}</div>
   <div class="muted small" style="margin-top:4px">${g.appeal?`<b style="color:var(--gd)">Appeal pending</b> — ruling in about ${Math.max(1,g.appeal.due-T(g))} wk (≈${Math.round(g.appeal.p*100)}%).`:`Appeals used: ${g.appeals||0} of 3.`}</div></div>`:''}
-  ${tutCard(g)}${wireCard(g)}${comingUp(g)}${mgrCard(g)}${eraCard(g)}${(g.news||[]).length?`<button class="paper" data-a="go" data-x="life:story"><span class="pname">${PAPERS[g.city]||'The Daily Ledger'} · ${g.news[0].d}</span><b>${esc(g.news[0].h)}</b></button>`:''}
+  ${tutCard(g)}${wireCard(g)}${dailyCard(g)}${comingUp(g)}${mgrCard(g)}${eraCard(g)}${(g.news||[]).length?`<button class="paper" data-a="go" data-x="life:story"><span class="pname">${PAPERS[g.city]||'The Daily Ledger'} · ${g.news[0].d}</span><b>${esc(g.news[0].h)}</b></button>`:''}
   <div class="card adv"><div class="ekick" style="display:flex;justify-content:space-between"><span>${fam(g)&&g.rank<4&&g.npc.sponsor?'The word from '+esc(g.npc.sponsor.first):'The word'}</span>${adv.length>1?`<button data-a="advall" style="color:var(--gd);font-size:10px;letter-spacing:1.5px">${ADVALL?'Less':'+'+(adv.length-1)+' more'}</button>`:''}</div>${(ADVALL?adv:adv.slice(0,1)).map(i=>i.tab?`<button class="advi ${i.bad?'bad':''}" data-a="go" data-x="${i.tab}:${i.sub||''}"><span>${i.t}</span><i>›</i></button>`:`<div class="advi ${i.bad?'bad':''}"><span>${i.t}</span></div>`).join('')}</div>
   ${!g.prison&&(g.favors||[]).length?`<button class="card favrow" data-a="favs"><span><b>Favors asked of you</b><small>${g.favors.length} people need something · ${esc(g.favors.map(fv=>(FAV.find(x=>x.k===fv.k)||{}).n).filter(Boolean).join(', '))}</small></span><i>›</i></button>`:''}
   <div class="wkr"><div class="sec">Your moves · ${g.ap} of ${apMax(g)} left</div><div class="grid2 moves">${acts}${actsMoreBtn}</div></div>
@@ -2963,7 +3010,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'tab':TAB=x;render();toTop();return;
  case'sub':{const[t,k]=x.split(':');SUB[t]=k;SHOPALL=false;render();toTop();return;}
  case'go':{const[t,k]=x.split(':');TAB=t;if(k)SUB[t]=k;render();toTop();return;}
- case'goal':return claimGoal(x);case'bj':return bjAct(x);case'fav':return favOpen(x);case'era':return eraInfo();case'favs':{const g=G;return menu('Favors Asked of You','People in the neighborhood come to you. Helping builds respect.',(g.favors||[]).map((fv,i)=>{const f=FAV.find(x=>x.k===fv.k);return f?{t:f.n,s:`${fv.who} · ≈${Math.round(odds(g.s[f.s[0]],g.s[f.s[1]],f.df)*100)}%`,f:()=>{setTimeout(()=>favOpen(i),0);return null;}}:null;}).filter(Boolean));}case'advall':ADVALL=!ADVALL;return render();case'moremoves':{const g=G;const L=Object.entries(ACT).filter(([k,a])=>g.prison?a.prison:!a.prison&&a.ok(g)).slice(8);return menu('More Moves',`${g.ap} of ${apMax(g)} moves left this week.`,L.map(([k,a])=>({t:a.n,s:typeof a.d==='function'?a.d(g):a.d,f:()=>{setTimeout(()=>doAct(k),0);return null;}})));}case'story':return tellStory();
+ case'goal':return claimGoal(x);case'bj':return bjAct(x);case'fav':return favOpen(x);case'era':return eraInfo();case'daily':return dailyClaim();case'dailyopen':return dailyShow();case'favs':{const g=G;return menu('Favors Asked of You','People in the neighborhood come to you. Helping builds respect.',(g.favors||[]).map((fv,i)=>{const f=FAV.find(x=>x.k===fv.k);return f?{t:f.n,s:`${fv.who} · ≈${Math.round(odds(g.s[f.s[0]],g.s[f.s[1]],f.df)*100)}%`,f:()=>{setTimeout(()=>favOpen(i),0);return null;}}:null;}).filter(Boolean));}case'advall':ADVALL=!ADVALL;return render();case'moremoves':{const g=G;const L=Object.entries(ACT).filter(([k,a])=>g.prison?a.prison:!a.prison&&a.ok(g)).slice(8);return menu('More Moves',`${g.ap} of ${apMax(g)} moves left this week.`,L.map(([k,a])=>({t:a.n,s:typeof a.d==='function'?a.d(g):a.d,f:()=>{setTimeout(()=>doAct(k),0);return null;}})));}case'story':return tellStory();
  case'crewopen':CREWOPEN=CREWOPEN===+x?null:+x;render();return;case'rkopen':RKOPEN=!RKOPEN;render();return;case'shopall':SHOPALL=true;render();return;case'jobgrp':return jobMenu(G,x);
  case'endWeek':return endWeek();
  case'act':return doAct(x);
@@ -2983,7 +3030,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'charity':return charity();case'vac':return vacation();case'launder':return launder();
  case'big':return bigMove(x);
  case'title':G=null;return renderTitle();
- case'cont':G=loadSave();if(!G.home)G.home=G.city;ensureStory(G);TAB='life';SUB.life='week';SEL=null;return render();
+ case'cont':G=loadSave();if(!G.home)G.home=G.city;ensureStory(G);TAB='life';SUB.life='week';SEL=null;DAILY_SEEN=null;render();if(!G.ch&&dAvail()&&$('#modal').classList.contains('hidden')){DAILY_SEEN=dToday();dailyShow();}return;
  case'setup':SETUP={first:'',last:'',nick:'',era:'modern',city:'newyork',her:'italian',bg:'street',model:'trad',start:'family'};randName();return renderSetup();
  case'pick':{syncSetup();const[k,v]=x.split(':');SETUP[k]=v;return renderSetup();}case'spick':return setupPick(x);
  case'rname':syncSetup();randName();return renderSetup();

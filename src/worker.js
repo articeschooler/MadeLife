@@ -52,7 +52,7 @@ export default {
     await env.SCORES.put('rl:' + ip, '1', { expirationTtl: 60 });
     let b; try { b = await req.json(); } catch { return J({ error: 'bad json' }, 400); }
     const e = { name: clean(b.name, 40) || 'Anonymous', lg: num(b.lg, -1000, 20000), nw: num(b.nw, -1e13, 1e15), age: num(b.age, 16, 110),
-      end: clean(b.end, 40), city: clean(b.city, 40), gen: num(b.gen, 1, 20), at: Date.now() };
+      end: clean(b.end, 40), city: clean(b.city, 40), gen: num(b.gen, 1, 20), gold: b.gold === true, at: Date.now() };
     const top = (await env.SCORES.get('top', 'json')) || [];
     top.push(e); top.sort((a, c) => c.lg - a.lg);
     await env.SCORES.put('top', JSON.stringify(top.slice(0, 100)));
